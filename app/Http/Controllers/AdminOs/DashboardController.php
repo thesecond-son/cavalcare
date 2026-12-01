@@ -31,7 +31,7 @@ class DashboardController extends Controller
             ->whereBetween('scheduled_start', [$dayStart, $dayEnd])->orderBy('scheduled_start')->get();
 
         $websitePaid = PreBooking::whereIn('status', [PreBookingStatus::PAID, PreBookingStatus::CONVERTED])->where('updated_at', '>=', $monthStart);
-        $appPaid = CareBooking::whereNotNull('paid_at')->where('paid_at', '>=', $monthStart)->where('status', '!=', 'cancelled');
+        $appPaid = CareBooking::whereNotNull('paid_at')->where('paid_at', '>=', $monthStart)->where('status', '!=', 'cancelled')->where('is_test', false);
 
         $stats = [
             'visits_today'    => $today->count(),

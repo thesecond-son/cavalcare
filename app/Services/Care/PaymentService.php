@@ -28,7 +28,8 @@ class PaymentService
             return $booking->fresh();
         }
 
-        $result = $this->paystack->verify($payment->reference);
+        // Verify with the keys the payment was started with (live or test).
+        $result = $this->paystack->mode($payment->mode ?? 'live')->verify($payment->reference);
 
         $justPaid = DB::transaction(function () use ($payment, $result) {
             $payment = Payment::lockForUpdate()->find($payment->id);

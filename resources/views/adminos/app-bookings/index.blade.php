@@ -43,7 +43,7 @@
                 <td data-label="Plan"><div>{{ $b->service_level === 'nursing' ? 'Licensed Nurse' : 'Caretaker' }} – {{ $b->plan_name }}<div class="sub">{{ \App\Services\Care\BookingPricing::naira($b->total_kobo) }}</div></div></td>
                 <td class="num" data-label="Starts">{{ $b->start_date->format('j M Y') }}</td>
                 <td data-label="Caregiver">{{ $b->professional?->name ?? '–' }}</td>
-                <td data-label="Status"><span class="pill {{ $pill[$b->status] ?? 'neutral' }}">{{ \App\Models\Care\CareBooking::STATUSES[$b->status] ?? $b->status }}</span></td>
+                <td data-label="Status"><span class="pill {{ $pill[$b->status] ?? 'neutral' }}">{{ \App\Models\Care\CareBooking::STATUSES[$b->status] ?? $b->status }}</span>@if($b->is_test) <span class="pill attn">Test payment</span>@endif</td>
               </tr>
             @endforeach
           </tbody>

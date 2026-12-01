@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AdminOs\AppBookingController;
 use App\Http\Controllers\AdminOs\AppCodeController;
+use App\Http\Controllers\AdminOs\AppsController;
 use App\Http\Controllers\AdminOs\AuthController;
 use App\Http\Controllers\AdminOs\BookingController;
 use App\Http\Controllers\AdminOs\CaregiverController;
@@ -91,6 +92,12 @@ Route::middleware('os.admin')->group(function () {
             ->whereUuid(['professional', 'credential'])->name('caregivers.credentials.review');
         Route::post('caregivers/{professional}/status', [CaregiverController::class, 'updateStatus'])
             ->whereUuid('professional')->name('caregivers.status');
+    });
+
+    // Apps manager: switches for the Cavalcare and CavalPro apps (super admins)
+    Route::middleware('can:settings.manage')->group(function () {
+        Route::get('apps', [AppsController::class, 'index'])->name('apps');
+        Route::post('apps', [AppsController::class, 'update'])->middleware('throttle:20,1')->name('apps.update');
     });
 
     // Sections that arrive with the app backend. Shown as planned, not faked.

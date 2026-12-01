@@ -38,6 +38,9 @@ return [
     'paystack' => [
         'secret_key' => env('PAYSTACK_SECRET_KEY'),
         'public_key' => env('PAYSTACK_PUBLIC_KEY'),
+        // Used only when the Apps manager switches app payments to test.
+        'test_secret_key' => env('PAYSTACK_TEST_SECRET_KEY'),
+        'test_public_key' => env('PAYSTACK_TEST_PUBLIC_KEY'),
     ],
 
    'meta' => [

@@ -32,6 +32,7 @@ class CareBooking extends Model
         'preferences'  => 'array',
         'add_ons'      => 'array',
         'paid_at'      => 'datetime',
+        'is_test'      => 'boolean',
         'matched_at'   => 'datetime',
         'cancelled_at' => 'datetime',
         'units'        => 'integer',

@@ -13,6 +13,8 @@ use App\Services\Care\BookingPricing;
 use App\Services\Care\PaymentService;
 use App\Services\Payments\PaystackClient;
 use App\Support\ApiError;
+use App\Support\AppSettings;
+use App\Support\PaystackKeys;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -83,6 +85,11 @@ class BookingController extends Controller
             return response()->json($cached, 201);
         }
 
+        $mode = AppSettings::paymentMode();
+        if ($mode === 'off') {
+            return ApiError::make('payments_paused', 'Payments are paused for a short while. Please try again later or call CavalCare.', 503);
+        }
+
         $data = $request->validate($this->rules());
         [$patient, $plan] = $this->resolve($request, $data, edit: true);
 
@@ -101,7 +108,7 @@ class BookingController extends Controller
 
         $q = $this->pricing->quote($plan, $data['start_date'], $data['units'] ?? null, $data['add_on_ids'] ?? []);
 
-        [$booking, $payment] = DB::transaction(function () use ($request, $data, $patient, $plan, $q, $chosen) {
+        [$booking, $payment] = DB::transaction(function () use ($request, $data, $patient, $plan, $q, $chosen, $mode) {
             $booking = CareBooking::create([
                 'patient_id'               => $patient->id,
                 'booked_by'                => $request->user()->id,
@@ -123,6 +130,7 @@ class BookingController extends Controller
                 'add_ons_total_kobo'       => $q['add_ons_kobo'],
                 'total_kobo'               => $q['total_kobo'],
                 'status'                   => 'pending_payment',
+                'is_test'                  => $mode === 'test',
             ]);
 
             $payment = $booking->payments()->create([
@@ -130,13 +138,14 @@ class BookingController extends Controller
                 'reference'   => 'CVLP-' . Str::upper(Str::random(12)),
                 'amount_kobo' => $q['total_kobo'],
                 'status'      => 'pending',
+                'mode'        => $mode,
             ]);
 
             return [$booking, $payment];
         });
 
         try {
-            $checkout = $paystack->initialize($email, $payment->amount_kobo, $payment->reference, [
+            $checkout = $paystack->mode($mode)->initialize($email, $payment->amount_kobo, $payment->reference, [
                 'booking_reference' => $booking->reference,
                 'source'            => 'cavalcare_app',
             ]);
@@ -152,7 +161,8 @@ class BookingController extends Controller
                 'amount_kobo'       => $payment->amount_kobo,
                 'authorization_url' => $checkout['authorization_url'],
                 'access_code'       => $checkout['access_code'],
-                'public_key'        => config('services.paystack.public_key'),
+                'public_key'        => PaystackKeys::publicKey($mode),
+                'mode'              => $mode,
             ],
         ]];
         $body = json_decode(json_encode($body), true);

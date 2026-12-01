@@ -29,8 +29,12 @@
     ['os.section', 'billing', 'Billing & payouts', 'cash', null],
     ['os.messages.index', null, 'Family messages', 'chat', null],
     ['os.section', 'analytics', 'Analytics', 'chart', null],
-    ['os.section', 'settings', 'Settings', 'gear', null],
   ];
+  if ($me->can('settings.manage')) {
+    $nav[] = ['os.apps', null, 'Apps manager', 'phone', null];
+  }
+  $nav[] = ['os.section', 'settings', 'Settings', 'gear', null];
+  $appsState = \App\Support\AppSettings::all();
   $icons = [
     'grid' => '<rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/>',
     'card' => '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M7 15h4"/>',
@@ -41,9 +45,10 @@
     'cash' => '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M15 8h-4.5a2 2 0 0 0 0 4h3a2 2 0 0 1 0 4H8M12 6v12"/>',
     'chat' => '<path d="M21 12a8 8 0 0 1-11.6 7.1L3 21l1.9-6.4A8 8 0 1 1 21 12z"/>',
     'chart' => '<path d="M3 3v18h18M7 15l4-4 3 3 6-7"/>',
+    'phone' => '<rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M11 18h2"/>',
     'gear' => '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
   ];
-  $live = ['os.dashboard', 'os.bookings.index', 'os.app-bookings.index', 'os.clients.index', 'os.caregivers.index', 'os.visits.index', 'os.messages.index'];
+  $live = ['os.dashboard', 'os.bookings.index', 'os.app-bookings.index', 'os.clients.index', 'os.caregivers.index', 'os.visits.index', 'os.messages.index', 'os.apps'];
 @endphp
 
 {{-- Phone and tablet: app bar with a menu button. Hidden on wide screens. --}}
@@ -122,6 +127,21 @@
     </header>
 
     <div class="os-content">
+      {{-- Everyone sees when the apps are not in their normal state. --}}
+      @php
+        $appWarnings = array_filter([
+          $appsState['payments.mode'] === 'test' ? 'App payments are in TEST mode: no real money is being taken.' : null,
+          $appsState['payments.mode'] === 'off' ? 'App payments are paused: families can\'t pay in the app.' : null,
+          $appsState['cavalcare.maintenance'] === 'block' ? 'The Cavalcare family app is closed.' : null,
+          $appsState['cavalpro.maintenance'] === 'block' ? 'The CavalPro caregiver app is closed.' : null,
+        ]);
+      @endphp
+      @if($appWarnings)
+        <div class="alert urgent app-warning" role="status">
+          <div class="alert-title">{{ implode(' ', $appWarnings) }}</div>
+          @can('settings.manage')<p><a href="{{ route('os.apps') }}">Open the Apps manager →</a></p>@endcan
+        </div>
+      @endif
       @if(session('os_flash'))
         @php [$flashKind, $flashText] = session('os_flash'); @endphp
         <div class="alert {{ $flashKind === 'stable' ? 'ok' : $flashKind }}" role="status">

@@ -10,6 +10,7 @@ use App\Models\User;
 use App\Services\Auth\AppLinkCodeService;
 use App\Services\Auth\OtpService;
 use App\Support\ApiError;
+use App\Support\AppSettings;
 use App\Support\Phone;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -78,6 +79,9 @@ class AuthController extends Controller
             $isNew  = false;
 
             if (! $user) {
+                if (! AppSettings::get(self::app($request) . '.signups')) {
+                    return ApiError::make('signups_closed', 'New sign-ups are paused for now. Please call CavalCare on ' . AppSettings::get('support_phone') . '.', 403);
+                }
                 $user  = new User([$column => $destination, 'name' => '']);
                 $user->forceFill(['type' => self::app($request) === 'cavalpro' ? User::TYPE_PROFESSIONAL : User::TYPE_FAMILY]);
                 $isNew = true;
@@ -126,6 +130,7 @@ class AuthController extends Controller
             }
 
             $isNew = false;
+            // Website customers already paid, so they can always bring their booking into the app.
             if (! $user) {
                 $user = new User(['name' => $booker['name'] ?? '', 'email' => $email]);
                 $user->forceFill(['type' => User::TYPE_FAMILY]);

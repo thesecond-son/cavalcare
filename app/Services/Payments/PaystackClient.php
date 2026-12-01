@@ -2,15 +2,27 @@
 
 namespace App\Services\Payments;
 
+use App\Support\PaystackKeys;
 use Illuminate\Support\Facades\Http;
 use RuntimeException;
 
 /** Minimal Paystack API client: start a transaction and verify one. Amounts in kobo. */
 class PaystackClient
 {
+    private string $mode = 'live';
+
+    /** A client for "live" or "test" keys (the Apps manager decides which). */
+    public function mode(string $mode): static
+    {
+        $c = clone $this;
+        $c->mode = $mode === 'test' ? 'test' : 'live';
+
+        return $c;
+    }
+
     private function http()
     {
-        $req = Http::withToken((string) config('services.paystack.secret_key'))
+        $req = Http::withToken(PaystackKeys::secret($this->mode))
             ->acceptJson()
             ->timeout(15)
             ->baseUrl('https://api.paystack.co');
@@ -63,12 +75,18 @@ class PaystackClient
         ];
     }
 
-    /** Checks the x-paystack-signature header (HMAC-SHA512 of the raw body with the secret key). */
+    /** Checks the x-paystack-signature header (HMAC-SHA512 of the raw body with the live or the test secret). */
     public static function validSignature(string $rawBody, ?string $signature): bool
     {
-        $secret = (string) config('services.paystack.secret_key');
+        if ($signature === null) {
+            return false;
+        }
+        foreach (array_unique([PaystackKeys::secret('live'), PaystackKeys::secret('test')]) as $secret) {
+            if ($secret !== '' && hash_equals(hash_hmac('sha512', $rawBody, $secret), $signature)) {
+                return true;
+            }
+        }
 
-        return $secret !== '' && $signature !== null
-            && hash_equals(hash_hmac('sha512', $rawBody, $secret), $signature);
+        return false;
     }
 }

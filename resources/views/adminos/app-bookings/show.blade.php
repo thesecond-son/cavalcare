@@ -20,7 +20,7 @@
       <section class="card card-pad" aria-labelledby="b-h">
         <div class="section-head">
           <h2 id="b-h" class="card-title">Booking</h2>
-          <span class="pill {{ $pill[$b->status] ?? 'neutral' }}">{{ \App\Models\Care\CareBooking::STATUSES[$b->status] ?? $b->status }}</span>
+          <span class="pill {{ $pill[$b->status] ?? 'neutral' }}">{{ \App\Models\Care\CareBooking::STATUSES[$b->status] ?? $b->status }}</span>@if($b->is_test) <span class="pill attn">Test payment</span>@endif
         </div>
         <dl class="dl">
           <dt>Plan</dt><dd>{{ $b->service_level === 'nursing' ? 'Licensed Nurse' : 'Caretaker' }} – {{ $b->plan_name }} <span class="sub">({{ $b->careType?->name }})</span></dd>

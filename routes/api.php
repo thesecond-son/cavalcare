@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Api\V1\AppConfigController;
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\Family\BookingController as FamilyBookingController;
 use App\Http\Controllers\Api\V1\Family\CatalogueController;
@@ -25,16 +26,19 @@ use Illuminate\Support\Facades\Route;
 
 Route::prefix('v1')->name('api.v1.')->group(function () {
 
+    // ── App start-up: the Apps manager's switches (no token, no secrets) ──
+    Route::get('app-config', AppConfigController::class)->middleware('throttle:60,1')->name('app-config');
+
     // ── Sign-in (no token) ────────────────────────────────────────────
-    Route::post('auth/otp', [AuthController::class, 'sendOtp'])->middleware('throttle:otp-send')->name('auth.otp');
-    Route::post('auth/verify', [AuthController::class, 'verifyOtp'])->middleware('throttle:otp-verify')->name('auth.verify');
-    Route::post('auth/website-code', [AuthController::class, 'redeemWebsiteCode'])->middleware('throttle:website-code')->name('auth.website-code');
+    Route::post('auth/otp', [AuthController::class, 'sendOtp'])->middleware(['throttle:otp-send', 'app.gate'])->name('auth.otp');
+    Route::post('auth/verify', [AuthController::class, 'verifyOtp'])->middleware(['throttle:otp-verify', 'app.gate'])->name('auth.verify');
+    Route::post('auth/website-code', [AuthController::class, 'redeemWebsiteCode'])->middleware(['throttle:website-code', 'app.gate'])->name('auth.website-code');
 
     // ── Paystack calls this (signature-checked, no token) ─────────────
     Route::post('webhooks/paystack', PaystackWebhookController::class)->middleware('throttle:120,1')->name('webhooks.paystack');
 
     // ── Shared: either app ────────────────────────────────────────────
-    Route::middleware(['auth:sanctum', 'ability:app:cavalcare,app:cavalpro', 'throttle:api-user'])->group(function () {
+    Route::middleware(['auth:sanctum', 'ability:app:cavalcare,app:cavalpro', 'throttle:api-user', 'app.gate'])->group(function () {
         Route::post('auth/logout', [AuthController::class, 'logout'])->name('auth.logout');
         Route::get('me', [MeController::class, 'show'])->name('me');
         Route::patch('me', [MeController::class, 'update'])->name('me.update');
@@ -50,14 +54,14 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
 
         // Messages
         Route::get('threads', [ThreadController::class, 'index'])->name('threads.index');
-        Route::post('threads', [ThreadController::class, 'store'])->middleware('throttle:10,1')->name('threads.store');
+        Route::post('threads', [ThreadController::class, 'store'])->middleware(['throttle:10,1', 'app.gate:messaging'])->name('threads.store');
         Route::get('threads/{id}/messages', [ThreadController::class, 'messages'])->name('threads.messages');
-        Route::post('threads/{id}/messages', [ThreadController::class, 'send'])->middleware('throttle:60,1')->name('threads.send');
+        Route::post('threads/{id}/messages', [ThreadController::class, 'send'])->middleware(['throttle:60,1', 'app.gate:messaging'])->name('threads.send');
         Route::post('threads/{id}/read', [ThreadController::class, 'read'])->name('threads.read');
     });
 
     // ── Family app ────────────────────────────────────────────────────
-    Route::middleware(['auth:sanctum', 'abilities:app:cavalcare', 'throttle:api-user'])->group(function () {
+    Route::middleware(['auth:sanctum', 'abilities:app:cavalcare', 'throttle:api-user', 'app.gate'])->group(function () {
         Route::get('me/website-bookings', [MeController::class, 'websiteBookings'])->name('me.website-bookings');
 
         Route::prefix('family')->name('family.')->group(function () {
@@ -96,7 +100,7 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
     });
 
     // ── CavalPro (caregiver app) ──────────────────────────────────────
-    Route::middleware(['auth:sanctum', 'abilities:app:cavalpro', 'throttle:api-user'])->prefix('pro')->name('pro.')->group(function () {
+    Route::middleware(['auth:sanctum', 'abilities:app:cavalpro', 'throttle:api-user', 'app.gate'])->prefix('pro')->name('pro.')->group(function () {
         Route::post('profile/about', [ProProfileController::class, 'about'])->name('profile.about');
         Route::get('profile', [ProProfileController::class, 'show'])->name('profile.show');
         Route::patch('profile', [ProProfileController::class, 'update'])->name('profile.update');
