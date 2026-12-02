@@ -438,3 +438,8 @@ details summary { cursor: pointer; color: var(--teal-text); font-weight: 700; fo
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .chat-photo { display: block; max-width: 260px; max-height: 260px; border-radius: 12px; margin: 4px 0; object-fit: cover; }
 .range-input { font: inherit; width: 110px; padding: 8px 10px; border: 1px solid var(--line, #E3E6DE); border-radius: 10px; background: #fff; }
+.pay-total { margin: 14px 0 0; font-size: 15px; }
+.pay-fields { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.pay-fields .field { margin-top: 18px; }
+.pay-tick { width: 18px; height: 18px; accent-color: var(--forest); }
+@media (max-width: 900px) { .pay-fields { grid-template-columns: 1fr; } }

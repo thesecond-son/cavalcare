@@ -26,10 +26,13 @@
     ['os.clients.index', null, 'Clients', 'users', null],
     ['os.caregivers.index', null, 'Caregivers', 'steth', $navCredentials ?? null],
     ['os.visits.index', null, 'Visits & notes', 'clip', $navConcerns ?? null],
-    ['os.section', 'billing', 'Billing & payouts', 'cash', null],
+    ['os.payouts.index', null, 'Billing & payouts', 'cash', null],
     ['os.messages.index', null, 'Family messages', 'chat', null],
     ['os.section', 'analytics', 'Analytics', 'chart', null],
   ];
+  if (! $me->can('finance.view')) {
+    $nav = array_values(array_filter($nav, fn ($n) => $n[0] !== 'os.payouts.index'));
+  }
   if ($me->can('finance.manage') || $me->can('clinical.manage')) {
     $nav[] = ['os.care-settings', null, 'Care settings', 'heart', null];
   }
@@ -52,7 +55,7 @@
     'phone' => '<rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M11 18h2"/>',
     'gear' => '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
   ];
-  $live = ['os.dashboard', 'os.bookings.index', 'os.app-bookings.index', 'os.clients.index', 'os.caregivers.index', 'os.visits.index', 'os.messages.index', 'os.apps', 'os.care-settings'];
+  $live = ['os.dashboard', 'os.bookings.index', 'os.app-bookings.index', 'os.clients.index', 'os.caregivers.index', 'os.visits.index', 'os.messages.index', 'os.apps', 'os.care-settings', 'os.payouts.index'];
 @endphp
 
 {{-- Phone and tablet: app bar with a menu button. Hidden on wide screens. --}}

@@ -10,6 +10,7 @@ use App\Http\Controllers\AdminOs\CaregiverController;
 use App\Http\Controllers\AdminOs\ClientController;
 use App\Http\Controllers\AdminOs\DashboardController;
 use App\Http\Controllers\AdminOs\PasswordSetupController;
+use App\Http\Controllers\AdminOs\PayoutController;
 use App\Http\Controllers\AdminOs\SectionController;
 use App\Http\Controllers\AdminOs\TwoFactorController;
 use App\Http\Controllers\AdminOs\VisitController as OsVisitController;
@@ -101,12 +102,20 @@ Route::middleware('os.admin')->group(function () {
         Route::post('apps', [AppsController::class, 'update'])->middleware('throttle:20,1')->name('apps.update');
     });
 
+    // Billing & payouts: caregiver payouts recorded by Finance
+    Route::middleware('can:finance.view')->group(function () {
+        Route::get('payouts', [PayoutController::class, 'index'])->name('payouts.index');
+        Route::get('payouts/{professional}', [PayoutController::class, 'show'])->whereUuid('professional')->name('payouts.show');
+    });
+    Route::post('payouts/{professional}', [PayoutController::class, 'store'])->whereUuid('professional')
+        ->middleware(['can:finance.manage', 'throttle:30,1'])->name('payouts.store');
+
     // Care settings: pay share (Finance) and vital-sign ranges (Clinical lead); checked in the controller
     Route::get('care-settings', [CareSettingsController::class, 'index'])->name('care-settings');
     Route::post('care-settings', [CareSettingsController::class, 'update'])->middleware('throttle:20,1')->name('care-settings.update');
 
     // Sections that arrive with the app backend. Shown as planned, not faked.
     Route::get('{section}', SectionController::class)
-        ->whereIn('section', ['schedule', 'billing', 'analytics', 'settings'])
+        ->whereIn('section', ['schedule', 'analytics', 'settings'])
         ->name('section');
 });

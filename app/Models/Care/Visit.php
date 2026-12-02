@@ -60,4 +60,9 @@ class Visit extends Model
 
         return $at->between($this->scheduled_start->copy()->subMinutes(30), $this->scheduled_end);
     }
+
+    public function payout()
+    {
+        return $this->belongsTo(Payout::class);
+    }
 }

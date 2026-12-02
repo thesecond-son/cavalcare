@@ -228,6 +228,41 @@ class ChatPhotosEarningsTest extends TestCase
         $this->assertDatabaseHas('os_audit_logs', ['action' => 'apps.settings_changed']);
     }
 
+    public function test_finance_records_a_payout_and_the_caregiver_sees_it_paid(): void
+    {
+        $visits = Visit::where('care_booking_id', $this->booking->id)->orderBy('scheduled_start')->get();
+        foreach ($visits->take(2) as $v) {
+            $v->update(['state' => 'checked_out', 'pay_state' => 'ready', 'report_submitted_at' => now()]);
+        }
+        $pay = $visits[0]->pay_kobo;
+
+        $this->signInAs('coordinator');
+        $this->get('/adminos/payouts')->assertForbidden();
+        $this->post('/adminos/logout');
+
+        $this->signInAs('finance');
+        $this->get('/adminos/payouts')->assertOk()->assertSee('Adaeze Okafor')->assertSee(number_format(2 * $pay / 100));
+        $this->post("/adminos/payouts/{$this->nurse->id}", ['visit_ids' => [$visits[0]->id], 'method' => 'bank_transfer', 'paid_on' => now()->toDateString()])
+            ->assertSessionHasErrors('reference');
+        $this->post("/adminos/payouts/{$this->nurse->id}", ['visit_ids' => [$visits[0]->id], 'method' => 'bank_transfer', 'reference' => 'GTB-0042', 'paid_on' => now()->toDateString()])
+            ->assertSessionHasNoErrors()->assertRedirect();
+
+        $this->assertSame('paid', $visits[0]->fresh()->pay_state);
+        $this->assertSame('ready', $visits[1]->fresh()->pay_state);
+        $this->assertDatabaseHas('os_audit_logs', ['action' => 'payouts.recorded']);
+
+        // Paying the same visit twice is refused.
+        $this->post("/adminos/payouts/{$this->nurse->id}", ['visit_ids' => [$visits[0]->id], 'method' => 'bank_transfer', 'reference' => 'GTB-0043', 'paid_on' => now()->toDateString()])
+            ->assertSessionHasErrors('visit_ids');
+        $this->assertDatabaseCount('payouts', 1);
+        $this->post('/adminos/logout');
+
+        $data =$this->as($this->nurseToken)->getJson('/api/v1/pro/earnings?period=all')->assertOk()->json('data');
+        $this->assertSame($pay, $data['totals_kobo']['paid']);
+        $this->assertSame($pay, $data['totals_kobo']['owed']);
+        $this->assertSame('GTB-0042', $data['payouts'][0]['reference']);
+    }
+
     public function test_termii_driver_sends_through_the_termii_api(): void
     {
         config(['sms.driver' => 'termii', 'sms.termii.api_key' => 'TL_TEST', 'sms.sender_id' => 'Cavalcare']);

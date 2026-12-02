@@ -57,6 +57,12 @@ class EarningsController extends Controller
             ],
             // Proposed weekly payout day (Friday); final once CavalCare decides how payouts work.
             'next_payout_on'  => $agency ? null : $now->copy()->next(Carbon::FRIDAY)->toDateString(),
+            // Payouts CavalCare has recorded (newest first).
+            'payouts'         => $agency ? [] : \App\Models\Care\Payout::where('professional_id', $pro->id)->latest('paid_at')->limit(20)->get()
+                ->map(fn ($po) => [
+                    'id' => $po->id, 'paid_on' => $po->paid_at->timezone('Africa/Lagos')->toDateString(), 'amount_kobo' => $po->amount_kobo,
+                    'visits_count' => $po->visits_count, 'method' => $po->method, 'reference' => $po->reference,
+                ])->values(),
             'visits'          => $visits->take(100)->map(fn (Visit $v) => [
                 'id'              => $v->id,
                 'date'            => $v->scheduled_start->timezone('Africa/Lagos')->toDateString(),
@@ -64,6 +70,7 @@ class EarningsController extends Controller
                 'area'            => $v->patient?->area,
                 'pay_kobo'        => $money($v->pay_kobo),
                 'pay_state'       => $v->pay_state,            // on_hold | ready | paid
+                'payout_id'       => $agency ? null : $v->payout_id,
                 'hold_reason'     => $v->pay_state === 'on_hold' ? ($v->pay_hold_reason ?: ($v->isSubmitted() ? null : 'Submit the visit report to get paid.')) : null,
             ])->values(),
         ]]);
