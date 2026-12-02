@@ -12,10 +12,11 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        // SMS driver (config/sms.php). Only "log" exists until a provider is chosen.
+        // SMS driver (config/sms.php): "log" (no delivery) or "termii".
         $this->app->bind(\App\Services\Sms\SmsSender::class, function () {
             return match (config('sms.driver')) {
-                default => new \App\Services\Sms\LogSmsSender(),
+                'termii' => new \App\Services\Sms\TermiiSmsSender(),
+                default  => new \App\Services\Sms\LogSmsSender(),
             };
         });
     }

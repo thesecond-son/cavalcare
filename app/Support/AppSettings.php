@@ -33,7 +33,34 @@ final class AppSettings
         'cavalpro.message'       => '',
         'cavalpro.min_version'   => '',
         'support_phone'          => null,   // null: config('cavalcare.support_phone')
+        // Care settings (Caval OS, Care settings page). null: the starting values in config/cavalcare.php.
+        'care.pro_share_pct'     => null,
+        'care.vital_ranges'      => null,
     ];
+
+    /** Vital signs staff can set normal ranges for: key => [label, unit]. */
+    public const VITALS = [
+        'bp_sys' => ['Blood pressure, top number (systolic)', 'mmHg'],
+        'bp_dia' => ['Blood pressure, bottom number (diastolic)', 'mmHg'],
+        'pulse'  => ['Pulse', 'beats/min'],
+        'sugar'  => ['Blood sugar', 'mg/dL'],
+        'spo2'   => ['Oxygen level (SpO2)', '%'],
+        'temp'   => ['Temperature', '°C'],
+        'resp'   => ['Breathing rate', 'breaths/min'],
+        'pain'   => ['Pain score', '0 to 10'],
+    ];
+
+    /** The caregiver's share of what the family pays, in percent. */
+    public static function proSharePct(): float
+    {
+        return (float) (self::get('care.pro_share_pct') ?? config('cavalcare.default_professional_share_pct', 70));
+    }
+
+    /** Normal ranges used to flag readings: key => [low, high]. */
+    public static function vitalRanges(): array
+    {
+        return array_merge(config('cavalcare.default_vital_ranges', []), self::get('care.vital_ranges') ?? []);
+    }
 
     private const CACHE = 'app_settings:v1';
 

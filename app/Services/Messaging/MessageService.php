@@ -33,6 +33,14 @@ class MessageService
         $thread->update(['last_message_at' => now()]);
         $thread->participants()->where('user_id', $sender?->id)->update(['last_read_at' => now()]);
 
+        // Live chat: anyone with the conversation open sees it at once. Never let a
+        // WebSocket hiccup stop the message itself: it is already saved.
+        try {
+            event(new \App\Events\MessageSent($message, $thread->participants()->whereNotNull('user_id')->pluck('user_id')->all()));
+        } catch (\Throwable $e) {
+            report($e);
+        }
+
         // Push to everyone else in the thread (their own app), short preview only.
         $from = $senderKind === 'coordinator' || $senderKind === 'support' ? 'CavalCare' : ($sender?->name ?: 'New message');
         foreach ($thread->participants()->with('user.professional')->where('user_id', '!=', $sender?->id)->get() as $p) {

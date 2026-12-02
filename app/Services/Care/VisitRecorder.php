@@ -422,7 +422,7 @@ class VisitRecorder
 
     public function outOfRange(string $type, string $value): bool
     {
-        $r = config('cavalcare.default_vital_ranges');
+        $r = \App\Support\AppSettings::vitalRanges();
         if ($type === 'bp') {
             if (! preg_match('/^(\d{2,3})\s*\/\s*(\d{2,3})$/', $value, $m)) {
                 return false;

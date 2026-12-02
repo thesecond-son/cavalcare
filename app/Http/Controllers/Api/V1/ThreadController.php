@@ -88,17 +88,7 @@ class ThreadController extends Controller
             ->orderByDesc('sent_at')->limit(50)->get()->reverse()->values();
 
         return response()->json([
-            'data' => $page->map(fn (Message $m) => [
-                'id'           => $m->id,
-                'client_id'    => $m->client_id,
-                'sender_kind'  => $m->sender_kind,
-                'sender_name'  => in_array($m->sender_kind, ['coordinator', 'support'], true) ? 'CavalCare' : $m->sender?->name,
-                'is_mine'      => $m->sender_id === $request->user()->id,
-                'text'         => $m->text,
-                'has_attachment' => (bool) $m->attachment_path,
-                'system_event' => $m->system_event,
-                'sent_at'      => $m->sent_at->toIso8601String(),
-            ]),
+            'data' => $page->map(fn (Message $m) => $m->toApi($request->user()->id)),
             'meta' => ['older_before' => $page->first()?->sent_at?->toIso8601String(), 'read_only' => $part->read_only],
         ]);
     }
@@ -118,17 +108,15 @@ class ThreadController extends Controller
 
         $path = null;
         if (! empty($data['upload_id'])) {
-            $upload = Upload::where('id', $data['upload_id'])->where('user_id', $request->user()->id)->whereNull('attached_at')->first();
-            if (! $upload) {
-                return ApiError::make('validation_failed', 'Upload the photo first.', 422, ['upload_id' => ['That upload was not found.']]);
+            $path = Upload::takeImage($request->user()->id, $data['upload_id']);
+            if (! $path) {
+                return ApiError::make('validation_failed', 'Upload the photo first.', 422, ['upload_id' => ['That upload was not found, or is not a photo.']]);
             }
-            $upload->update(['attached_at' => now()]);
-            $path = $upload->path;
         }
 
         $m = $this->messages->post($part->thread, $request->user(), $part->role_in_thread, $data['text'] ?? null, $data['client_id'], $path);
 
-        return response()->json(['data' => ['id' => $m->id, 'client_id' => $m->client_id, 'sent_at' => $m->sent_at->toIso8601String()]], 201);
+        return response()->json(['data' => $m->load('sender')->toApi($request->user()->id)], 201);
     }
 
     /** POST /threads/{id}/read: mark everything up to now as read. */

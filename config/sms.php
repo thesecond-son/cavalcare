@@ -24,6 +24,7 @@ return [
     'termii' => [
         'api_key' => env('TERMII_API_KEY'),
         'base_url' => env('TERMII_BASE_URL', 'https://v3.api.termii.com'),
+        'channel'  => env('TERMII_CHANNEL', 'dnd'),   // dnd (reaches DND lines) | generic
     ],
 
     'twilio' => [

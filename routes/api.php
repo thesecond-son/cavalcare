@@ -2,12 +2,14 @@
 
 use App\Http\Controllers\Api\V1\AppConfigController;
 use App\Http\Controllers\Api\V1\AuthController;
+use App\Http\Controllers\Api\V1\FileController;
 use App\Http\Controllers\Api\V1\Family\BookingController as FamilyBookingController;
 use App\Http\Controllers\Api\V1\Family\CatalogueController;
 use App\Http\Controllers\Api\V1\Family\PatientController;
 use App\Http\Controllers\Api\V1\Family\ProfessionalController as FamilyProfessionalController;
 use App\Http\Controllers\Api\V1\MeController;
 use App\Http\Controllers\Api\V1\PaystackWebhookController;
+use App\Http\Controllers\Api\V1\Pro\EarningsController as ProEarningsController;
 use App\Http\Controllers\Api\V1\Pro\ProfileController as ProProfileController;
 use App\Http\Controllers\Api\V1\Pro\ShiftOfferController;
 use App\Http\Controllers\Api\V1\UploadController;
@@ -28,6 +30,9 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
 
     // ── App start-up: the Apps manager's switches (no token, no secrets) ──
     Route::get('app-config', AppConfigController::class)->middleware('throttle:60,1')->name('app-config');
+
+    // ── Private files by signed, 30-minute link (photos in chat and profiles) ──
+    Route::get('files', FileController::class)->middleware('throttle:240,1')->name('files.show');
 
     // ── Sign-in (no token) ────────────────────────────────────────────
     Route::post('auth/otp', [AuthController::class, 'sendOtp'])->middleware(['throttle:otp-send', 'app.gate'])->name('auth.otp');
@@ -77,6 +82,7 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
             Route::put('patients/{id}/emergency-contacts', [PatientController::class, 'emergencyContacts'])->name('patients.emergency-contacts');
             Route::post('patients/{id}/consent', [PatientController::class, 'consent'])->name('patients.consent');
             Route::get('patients/{id}/members', [PatientController::class, 'members'])->name('patients.members');
+            Route::put('patients/{id}/photo', [PatientController::class, 'photo'])->name('patients.photo');
 
             Route::get('professionals', [FamilyProfessionalController::class, 'index'])->name('professionals.index');
             Route::get('professionals/{id}', [FamilyProfessionalController::class, 'show'])->name('professionals.show');
@@ -104,6 +110,8 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
         Route::post('profile/about', [ProProfileController::class, 'about'])->name('profile.about');
         Route::get('profile', [ProProfileController::class, 'show'])->name('profile.show');
         Route::patch('profile', [ProProfileController::class, 'update'])->name('profile.update');
+        Route::put('profile/photo', [ProProfileController::class, 'photo'])->name('profile.photo');
+        Route::get('earnings', [ProEarningsController::class, 'index'])->name('earnings');
         Route::get('verification', [ProProfileController::class, 'verification'])->name('verification');
         Route::post('credentials', [ProProfileController::class, 'credential'])->name('credentials.store');
         Route::post('background-check/consent', [ProProfileController::class, 'backgroundConsent'])->name('background.consent');

@@ -15,7 +15,10 @@
           @else
             <div class="chat-msg {{ in_array($m->sender_kind, ['coordinator', 'support'], true) ? 'mine' : '' }}">
               <div class="chat-who">{{ in_array($m->sender_kind, ['coordinator', 'support'], true) ? 'CavalCare (' . ($m->sender?->name ?? 'staff') . ')' : ($m->sender?->name ?? 'Unknown') }} · {{ $m->sender_kind }}</div>
-              <div class="chat-text">{{ $m->text ?? '(photo)' }}</div>
+              @if($m->attachment_path)
+                <a href="{{ \App\Support\SignedFile::url($m->attachment_path) }}" target="_blank" rel="noopener"><img class="chat-photo" src="{{ \App\Support\SignedFile::url($m->attachment_path) }}" alt="Photo from {{ $m->sender?->name ?? 'the family' }}" loading="lazy"></a>
+              @endif
+              @if($m->text)<div class="chat-text">{{ $m->text }}</div>@endif
               <div class="chat-time">{{ $m->sent_at->timezone('Africa/Lagos')->format('j M H:i') }}</div>
             </div>
           @endif

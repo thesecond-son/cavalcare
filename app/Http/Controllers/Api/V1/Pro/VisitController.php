@@ -63,6 +63,7 @@ class VisitController extends Controller
                 'address'     => ['line' => $p->address_line, 'note' => $p->address_note, 'area' => $p->area, 'city' => $p->city, 'lat' => $p->lat, 'lng' => $p->lng],
                 'languages'   => $p->languages ?? [],
                 'mobility'    => $p->mobility_level,
+                'photo_url'   => \App\Support\SignedFile::url($p->photo_path),
                 'allergies'   => $p->allergies->map(fn ($a) => ['name' => $a->name, 'reaction' => $a->reaction, 'severe' => $a->severe]),
                 'conditions'  => $p->conditions->pluck('name'),
                 'medications' => $p->medications->where('active', true)->values()->map(fn ($m) => ['id' => $m->id, 'name' => $m->name, 'dose' => $m->dose, 'instructions' => $m->instructions, 'times' => $m->schedule['times'] ?? [], 'with_food' => $m->schedule['with_food'] ?? null]),
@@ -73,7 +74,7 @@ class VisitController extends Controller
                 'vitals_required' => $plan?->vitals_required ?? [],
                 'vitals_allowed'  => $this->pro($request)->title === 'rn' ? ['bp', 'pulse', 'sugar', 'spo2', 'temp', 'resp', 'pain'] : ($plan?->carer_allowed_vitals ?? []),
             ],
-            'normal_ranges' => config('cavalcare.default_vital_ranges'),
+            'normal_ranges' => \App\Support\AppSettings::vitalRanges(),
             'last_visit'    => $last ? ['date' => $last->scheduled_start->timezone('Africa/Lagos')->toDateString(), 'note' => $last->careNotes->last()?->text] : null,
             'notes'         => $visit->booking->notes,
         ]]);
@@ -158,13 +159,32 @@ class VisitController extends Controller
             'checked_in_at'       => $v->checked_in_at?->toIso8601String(),
             'check_in_method'     => $v->relationLoaded('checkIn') ? $v->checkIn?->method : null,
             'report_submitted'    => $v->isSubmitted(),
+            'report_submitted_at' => $v->report_submitted_at?->toIso8601String(),
+            'distance_km'         => $this->distanceKm($v),
+            'patient_photo_url'   => \App\Support\SignedFile::url($p?->photo_path),
             'can_check_in_now'    => in_array($v->state, ['scheduled', 'en_route'], true) && $v->inCheckInWindow(),
             'pay_kobo'            => $this->proIsAgency ? null : $v->pay_kobo,
+            'paid_via'            => $this->proIsAgency ? ($this->proAgency ?: 'Your agency') : null,
             'pay_state'           => $v->pay_state,
         ];
     }
 
     private bool $proIsAgency = false;
+    private ?string $proAgency = null;
+    private ?\App\Models\Care\Professional $me = null;
+
+    /** Straight-line km from the caregiver's home area to the patient (null without both locations). */
+    private function distanceKm(Visit $v): ?float
+    {
+        $a = $this->me; $b = $v->patient;
+        if (! $a || $a->lat === null || $a->lng === null || ! $b || $b->lat === null || $b->lng === null) {
+            return null;
+        }
+        $dLat = deg2rad($b->lat - $a->lat); $dLng = deg2rad($b->lng - $a->lng);
+        $h = sin($dLat / 2) ** 2 + cos(deg2rad($a->lat)) * cos(deg2rad($b->lat)) * sin($dLng / 2) ** 2;
+
+        return round(6371.0 * 2 * atan2(sqrt($h), sqrt(1 - $h)), 1);
+    }
 
     private function pro(Request $request): Professional
     {
@@ -173,6 +193,8 @@ class VisitController extends Controller
             abort(ApiError::make('profile_missing', 'Finish "About you" first.', 404));
         }
         $this->proIsAgency = $pro->employment === 'agency';
+        $this->proAgency = $pro->agency_name;
+        $this->me = $pro;
 
         return $pro;
     }

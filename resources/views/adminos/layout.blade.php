@@ -30,6 +30,9 @@
     ['os.messages.index', null, 'Family messages', 'chat', null],
     ['os.section', 'analytics', 'Analytics', 'chart', null],
   ];
+  if ($me->can('finance.manage') || $me->can('clinical.manage')) {
+    $nav[] = ['os.care-settings', null, 'Care settings', 'heart', null];
+  }
   if ($me->can('settings.manage')) {
     $nav[] = ['os.apps', null, 'Apps manager', 'phone', null];
   }
@@ -45,10 +48,11 @@
     'cash' => '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M15 8h-4.5a2 2 0 0 0 0 4h3a2 2 0 0 1 0 4H8M12 6v12"/>',
     'chat' => '<path d="M21 12a8 8 0 0 1-11.6 7.1L3 21l1.9-6.4A8 8 0 1 1 21 12z"/>',
     'chart' => '<path d="M3 3v18h18M7 15l4-4 3 3 6-7"/>',
+    'heart' => '<path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1 1.1L12 21l7.8-7.5 1-1.1a5.5 5.5 0 0 0 0-7.8z"/>',
     'phone' => '<rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M11 18h2"/>',
     'gear' => '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
   ];
-  $live = ['os.dashboard', 'os.bookings.index', 'os.app-bookings.index', 'os.clients.index', 'os.caregivers.index', 'os.visits.index', 'os.messages.index', 'os.apps'];
+  $live = ['os.dashboard', 'os.bookings.index', 'os.app-bookings.index', 'os.clients.index', 'os.caregivers.index', 'os.visits.index', 'os.messages.index', 'os.apps', 'os.care-settings'];
 @endphp
 
 {{-- Phone and tablet: app bar with a menu button. Hidden on wide screens. --}}

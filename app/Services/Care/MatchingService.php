@@ -261,7 +261,7 @@ class MatchingService
         $perVisitFamily = in_array($booking->billing_cycle, ['per_day', 'per_night', 'per_24h'], true)
             ? $booking->price_per_unit_kobo
             : intdiv($booking->price_per_unit_kobo, max(1, self::visitsCount($booking)));
-        $share = (float) config('cavalcare.default_professional_share_pct', 70);
+        $share = \App\Support\AppSettings::proSharePct();
 
         return (int) (round($perVisitFamily * $share / 100 / 10000) * 10000);
     }

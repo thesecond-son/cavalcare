@@ -88,9 +88,33 @@ class ProfileController extends Controller
             'max_travel_km'        => ['sometimes', 'integer', 'min:1', 'max:100'],
             'open_to_extra_shifts' => ['sometimes', 'boolean'],
             'data_saver'           => ['sometimes', 'boolean'],
+            // "How you're paid": by CavalCare, or through an agency (with its name).
+            'employment'           => ['sometimes', Rule::in(['caval', 'agency'])],
+            'agency_name'          => ['nullable', 'required_if:employment,agency', 'string', 'max:120'],
         ]);
 
+        if (($data['employment'] ?? $pro->employment) !== 'agency') {
+            $data['agency_name'] = null;
+        }
         $pro->update($data);
+
+        return $this->show($request);
+    }
+
+    /** PUT /pro/profile/photo { "upload_id": "…" | null }: the photo families see. Upload it with POST /uploads first. */
+    public function photo(Request $request)
+    {
+        $pro = $this->pro($request);
+        $request->validate(['upload_id' => ['present', 'nullable', 'uuid']]);
+
+        $path = null;
+        if ($request->input('upload_id')) {
+            $path = Upload::takeImage($request->user()->id, $request->input('upload_id'));
+            if (! $path) {
+                return ApiError::make('validation_failed', 'Some details need checking.', 422, ['upload_id' => ['Upload a JPEG, PNG or WebP photo first.']]);
+            }
+        }
+        $pro->update(['photo_path' => $path]);
 
         return $this->show($request);
     }

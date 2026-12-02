@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Resources\V1\PatientResource;
 use App\Models\Care\Patient;
 use App\Models\Care\PatientMember;
+use App\Models\Upload;
 use App\Support\ApiError;
 use App\Support\Phone;
 use Illuminate\Http\Request;
@@ -219,6 +220,27 @@ class PatientController extends Controller
             'can_view_documents' => $m->can_view_documents,
             'is_you'             => $m->user_id === $me,
         ])]);
+    }
+
+    /**
+     * PUT /family/patients/{id}/photo { "upload_id": "…" } (Owner or family Caregiver)
+     * Upload the photo with POST /uploads first. { "upload_id": null } removes it.
+     */
+    public function photo(Request $request, string $id)
+    {
+        $patient = $this->find($request, $id, edit: true);
+        $request->validate(['upload_id' => ['present', 'nullable', 'uuid']]);
+
+        $path = null;
+        if ($request->input('upload_id')) {
+            $path = Upload::takeImage($request->user()->id, $request->input('upload_id'));
+            if (! $path) {
+                return ApiError::make('validation_failed', 'Some details need checking.', 422, ['upload_id' => ['Upload a JPEG, PNG or WebP photo first.']]);
+            }
+        }
+        $patient->update(['photo_path' => $path]);
+
+        return response()->json(['data' => new PatientResource($patient->fresh()->load(['members', 'allergies', 'conditions', 'medications', 'emergencyContacts']))]);
     }
 
     // ── Helpers ──────────────────────────────────────────────────────────

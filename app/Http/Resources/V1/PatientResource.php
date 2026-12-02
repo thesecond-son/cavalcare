@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources\V1;
 
+use App\Support\SignedFile;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -20,6 +21,7 @@ class PatientResource extends JsonResource
             'id'             => $this->id,
             'full_name'      => $this->full_name,
             'display_name'   => $this->display_name,
+            'photo_url'      => SignedFile::url($this->photo_path),   // 30-minute link, or null
             'address_as'     => $this->address_as,
             'pronoun'        => $this->pronoun,
             'date_of_birth'  => $this->date_of_birth?->toDateString(),

@@ -3,6 +3,7 @@
 namespace App\Http\Resources\V1;
 
 use App\Models\Care\Credential;
+use App\Support\SignedFile;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -33,7 +34,9 @@ class ProfessionalResource extends JsonResource
             'lat'                  => $this->lat,
             'lng'                  => $this->lng,
             'max_travel_km'        => $this->max_travel_km,
-            'employment'           => $this->employment,
+            'photo_url'            => SignedFile::url($this->photo_path),   // 30-minute link, or null
+            'employment'           => $this->employment,            // caval (paid by CavalCare) | agency
+            'agency_name'          => $this->employment === 'agency' ? $this->agency_name : null,
             'open_to_extra_shifts' => $this->open_to_extra_shifts,
             'data_saver'           => $this->data_saver,
             'rating'               => $this->rating_avg,

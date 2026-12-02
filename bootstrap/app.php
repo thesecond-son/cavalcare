@@ -18,6 +18,8 @@ return Application::configure(basePath: dirname(__DIR__))
                 ->group(base_path('routes/adminos.php'));
         },
     )
+    // Live chat: the apps authorise channels with their API token.
+    ->withBroadcasting(__DIR__.'/../routes/channels.php', ['prefix' => 'api/v1', 'middleware' => ['api', 'auth:sanctum']])
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->alias([
             'os.admin'  => \App\Http\Middleware\AdminOs\EnsureOsAdmin::class,

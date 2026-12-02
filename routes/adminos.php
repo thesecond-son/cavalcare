@@ -3,6 +3,7 @@
 use App\Http\Controllers\AdminOs\AppBookingController;
 use App\Http\Controllers\AdminOs\AppCodeController;
 use App\Http\Controllers\AdminOs\AppsController;
+use App\Http\Controllers\AdminOs\CareSettingsController;
 use App\Http\Controllers\AdminOs\AuthController;
 use App\Http\Controllers\AdminOs\BookingController;
 use App\Http\Controllers\AdminOs\CaregiverController;
@@ -99,6 +100,10 @@ Route::middleware('os.admin')->group(function () {
         Route::get('apps', [AppsController::class, 'index'])->name('apps');
         Route::post('apps', [AppsController::class, 'update'])->middleware('throttle:20,1')->name('apps.update');
     });
+
+    // Care settings: pay share (Finance) and vital-sign ranges (Clinical lead); checked in the controller
+    Route::get('care-settings', [CareSettingsController::class, 'index'])->name('care-settings');
+    Route::post('care-settings', [CareSettingsController::class, 'update'])->middleware('throttle:20,1')->name('care-settings.update');
 
     // Sections that arrive with the app backend. Shown as planned, not faked.
     Route::get('{section}', SectionController::class)

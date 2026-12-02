@@ -99,7 +99,7 @@ class ShiftOfferController extends Controller
             'dates'              => $o->dates,
             'visits_count'       => $o->visits_count,
             'pay_per_visit_kobo' => $pro->employment === 'agency' ? null : $o->pay_per_visit_kobo,
-            'paid_via'           => $pro->employment === 'agency' ? 'Your agency' : null,
+            'paid_via'           => $pro->employment === 'agency' ? ($pro->agency_name ?: 'Your agency') : null,
             'skills_required'    => $o->skills_required ?? [],
             'expires_at'         => $o->expires_at?->toIso8601String(),
             'status'             => $o->status,

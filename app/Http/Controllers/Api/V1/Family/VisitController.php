@@ -162,8 +162,9 @@ class VisitController extends Controller
             'state'           => $v->state,
             'state_label'     => Visit::STATES[$v->state] ?? $v->state,
             'status'          => $v->status,   // stable | attention | urgent (the word, never the reason)
-            'caregiver'       => $v->professional ? ['name' => $v->professional->name, 'title_label' => $v->professional->title === 'rn' ? 'Registered nurse' : 'Caregiver'] : null,
+            'caregiver'       => $v->professional ? ['name' => $v->professional->name, 'title_label' => $v->professional->title === 'rn' ? 'Registered nurse' : 'Caregiver', 'photo_url' => \App\Support\SignedFile::url($v->professional->photo_path)] : null,
             'report_ready'    => $v->isSubmitted(),
+            'report_submitted_at' => $v->report_submitted_at?->toIso8601String(),
         ];
     }
 
