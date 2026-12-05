@@ -30,7 +30,7 @@ class ProfessionalController extends Controller
             ->get()
             ->filter(fn (Professional $p) => $p->isFullyVerified())
             ->filter(fn (Professional $p) => $language === '' || in_array($language, array_map('mb_strtolower', $p->languages ?? []), true))
-            ->filter(fn (Professional $p) => ! $careType || empty($p->care_types) || in_array((int) $careType, array_map('intval', $p->care_types), true))
+            ->filter(fn (Professional $p) => ! $careType || $p->takesCareType((int) $careType))
             ->sortBy(fn (Professional $p) => [-($p->rating_avg ?? 0), $this->km($p) ?? 999, -$p->visits_count])
             ->values();
 

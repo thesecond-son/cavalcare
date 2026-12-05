@@ -52,19 +52,26 @@ class CaregiverController extends Controller
     }
 
     /** Shows an uploaded credential document (inline, never cached). Every view is logged. */
-    public function document(Professional $professional, Credential $credential)
+    /** One document of a credential (?n=1 for the second reference letter). PDFs and photos open in the browser; Word files download. */
+    public function document(Request $request, Professional $professional, Credential $credential)
     {
-        abort_unless($credential->professional_id === $professional->id && $credential->file_path, 404);
+        $docs = $credential->documents();
+        $n = (int) $request->query('n', 0);
+        abort_unless($credential->professional_id === $professional->id && isset($docs[$n]), 404);
+        $path = $docs[$n]['path'];
         $disk = \Illuminate\Support\Facades\Storage::disk('local');
-        abort_unless($disk->exists($credential->file_path), 404);
+        abort_unless($disk->exists($path), 404);
 
-        Audit::log('caregiver.document_viewed', $credential, ['professional' => $professional->id, 'type' => $credential->type]);
+        Audit::log('caregiver.document_viewed', $credential, ['professional' => $professional->id, 'type' => $credential->type, 'n' => $n]);
 
-        return $disk->response($credential->file_path, $credential->type . '-' . substr($professional->id, 0, 8), [
+        $ext = strtolower(pathinfo($path, PATHINFO_EXTENSION));
+        $inline = in_array($ext, ['pdf', 'jpg', 'jpeg', 'png', 'webp'], true);
+        $name = $credential->type . '-' . ($n + 1) . '-' . substr($professional->id, 0, 8) . ($ext ? '.' . $ext : '');
+
+        return $disk->response($path, $name, [
             'Cache-Control' => 'no-store, private',
-            'Content-Disposition' => 'inline',
             'X-Content-Type-Options' => 'nosniff',
-        ]);
+        ], $inline ? 'inline' : 'attachment');
     }
 
     /** Approve or reject one credential. */

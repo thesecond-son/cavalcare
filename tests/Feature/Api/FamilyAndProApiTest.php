@@ -41,7 +41,7 @@ class FamilyAndProApiTest extends TestCase
     private function pro(string $title = 'rn', array $attrs = []): array
     {
         $u = User::factory()->create(['name' => 'Nurse ' . random_int(1, 9999)]);
-        $p = Professional::create(array_merge(['user_id' => $u->id, 'title' => $title, 'home_area' => 'Lekki', 'lat' => 6.45, 'lng' => 3.47, 'max_travel_km' => 20, 'status' => 'active'], $attrs));
+        $p = Professional::create(array_merge(['user_id' => $u->id, 'title' => $title, 'home_area' => 'Lekki', 'lat' => 6.45, 'lng' => 3.47, 'max_travel_km' => 20, 'status' => 'active', 'specialties' => ['Elderly care'], 'care_types' => [$this->type->id]], $attrs));
         foreach ($p->requiredCredentialTypes() as $t) {
             $p->credentials()->create(['type' => $t, 'status' => 'verified', 'verified_at' => now()]);
         }

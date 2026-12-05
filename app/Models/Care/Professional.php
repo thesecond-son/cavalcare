@@ -40,6 +40,44 @@ class Professional extends Model
         'status_changed_at'    => 'datetime',
     ];
 
+    /**
+     * The care types a professional can pick (CavalPro sign-up and Profile),
+     * each with the words that find the matching care type families book.
+     */
+    public const SPECIALTIES = [
+        'Elderly care'              => 'elderly',
+        'Post-surgery recovery'     => 'surgery',
+        'Companionship'             => 'companionship',
+        'Terminal illness support'  => 'terminal',
+        'Child disability care'     => 'child',
+    ];
+
+    /** care_types ids for a list of specialty strings (unknown ones are ignored). */
+    public static function careTypeIdsFor(array $specialties): array
+    {
+        $types = \App\Models\CareType::all(['id', 'name']);
+        $ids = [];
+        foreach ($specialties as $s) {
+            $key = self::SPECIALTIES[$s] ?? null;
+            if (! $key) {
+                continue;
+            }
+            foreach ($types as $t) {
+                if (str_contains(mb_strtolower($t->name), $key)) {
+                    $ids[] = (int) $t->id;
+                }
+            }
+        }
+
+        return array_values(array_unique($ids));
+    }
+
+    /** Whether this professional takes the given care type (from their specialties). */
+    public function takesCareType($careTypeId): bool
+    {
+        return $careTypeId !== null && in_array((int) $careTypeId, array_map('intval', $this->care_types ?? []), true);
+    }
+
     /** Credentials that must be verified before this professional can take shifts. */
     public function requiredCredentialTypes(): array
     {

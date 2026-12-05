@@ -67,13 +67,24 @@ class MatchingService
 
     public function offerTo(CareBooking $booking, Professional $pro, ?User $coordinator = null, ?string $why = null): ShiftOffer
     {
-        return $booking->offers()->create($this->offerFields($booking, $pro) + [
+        $offer = $booking->offers()->create($this->offerFields($booking, $pro) + [
             'professional_id' => $pro->id,
             'source'          => 'assigned',
             'matched_by'      => $coordinator?->id,
             'why_you'         => $why ?? ($coordinator ? 'Chosen for you by CavalCare' : 'Matched by CavalCare'),
             'expires_at'      => $booking->start_date->isAfter(now()->addDays(3)) ? now()->addHours(2) : now()->addMinutes(15),
         ]);
+
+        // Push to the caregiver's phone (CavalPro), whether an admin chose them or matching did.
+        if ($pro->user) {
+            $where = $booking->patient?->area ? ' in ' . $booking->patient->area : '';
+            app(\App\Services\Notify\Notifier::class)->send($pro->user, 'cavalpro', 'shifts', 'shift_offered',
+                'You have a new booking',
+                ($booking->careType?->name ?? 'Care') . $where . ', starting ' . $booking->start_date->format('j M') . '. Open CavalPro to accept.',
+                ['booking_id' => $booking->id, 'offer_id' => $offer->id], urgent: true);
+        }
+
+        return $offer;
     }
 
     /** Posts the booking as an open shift for every qualified caregiver (spec 11.3). */
@@ -169,7 +180,8 @@ class MatchingService
         if ($booking->service_level === 'nursing' && $pro->title !== 'rn') {
             return false;     // Licensed Nurse plans exclude carers
         }
-        if (! empty($pro->care_types) && ! in_array($booking->care_type_id, array_map('intval', $pro->care_types), true)) {
+        // Only professionals who picked this care type in their specialties.
+        if (! $pro->takesCareType($booking->care_type_id)) {
             return false;
         }
 

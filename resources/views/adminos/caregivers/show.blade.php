@@ -42,7 +42,11 @@
                       {{ $cred->masked_number ? 'No. ' . $cred->masked_number . ' · ' : '' }}
                       {{ $cred->valid_to ? 'Valid to ' . $cred->valid_to->format('j M Y') : 'No expiry date' }}
                       @if($cred->verified_at) · {{ $cred->status === 'rejected' ? 'Rejected' : 'Checked' }} by {{ $cred->verifier?->name ?? 'staff' }}, {{ $cred->verified_at->timezone('Africa/Lagos')->format('j M Y') }}@endif
-                      @if($cred->file_path) · <a href="{{ route('os.caregivers.credentials.document', [$pro, $cred]) }}" target="_blank" rel="noopener">view document</a> @endif
+                      @php $docs = $cred->documents(); @endphp
+                      @foreach($docs as $i => $doc)
+                        @php $isWord = in_array(strtolower(pathinfo($doc['path'], PATHINFO_EXTENSION)), ['doc', 'docx'], true); @endphp
+                        · <a href="{{ route('os.caregivers.credentials.document', [$pro, $cred, 'n' => $i]) }}" @unless($isWord) target="_blank" rel="noopener" @endunless>{{ count($docs) > 1 ? ($cred->type === 'reference' ? 'letter ' . ($i + 1) : 'document ' . ($i + 1)) : 'view document' }}{{ $isWord ? ' (Word, downloads)' : '' }}</a>
+                      @endforeach
                     @endif
                   </div>
                   @if($cred?->status === 'rejected' && $cred->rejection_reason)
@@ -116,6 +120,7 @@
           <dt>Area</dt><dd>{{ $pro->home_area ?: '–' }}<div class="sub">Travels up to {{ $pro->max_travel_km }} km</div></dd>
           <dt>Experience</dt><dd>{{ $pro->years_experience !== null ? $pro->years_experience . ' ' . \Illuminate\Support\Str::plural('year', $pro->years_experience) : '–' }}</dd>
           <dt>Languages</dt><dd>{{ collect($pro->languages)->join(', ') ?: '–' }}</dd>
+          <dt>Care types</dt><dd>@if($pro->specialties){{ collect($pro->specialties)->join(', ') }}@else<span class="pill attn">None picked: gets no bookings</span>@endif</dd>
           <dt>Skills</dt><dd>{{ collect($pro->skills)->join(', ') ?: '–' }}</dd>
           <dt>Employed</dt><dd>{{ $pro->employment === 'agency' ? 'Through a partner agency' : 'By CavalCare' }}</dd>
           <dt>Visits</dt><dd>{{ $pro->visits_count }} · {{ $pro->rating_avg ? number_format($pro->rating_avg, 1) . ' ★ from ' . $pro->reviews_count . ' reviews' : 'no reviews yet' }}</dd>

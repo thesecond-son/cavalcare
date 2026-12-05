@@ -67,6 +67,10 @@ class ProfessionalResource extends JsonResource
                 'valid_to'         => $c?->valid_to?->toDateString(),
                 'number_last4'     => $c?->number ? mb_substr($c->number, -4) : null,
                 'has_document'     => (bool) $c?->file_path,
+                'documents_count'  => $c ? count($c->documents()) : 0,
+                'max_documents'    => Credential::maxFiles($type),
+                // Shown under the item, e.g. "1 of 2 letters received" (references only).
+                'progress_text'    => $type === 'reference' ? (($c ? count($c->documents()) : 0) . ' of ' . Credential::maxFiles($type) . ' letters received') : null,
                 'rejection_reason' => $c?->status === 'rejected' ? $c->rejection_reason : null,
             ];
         })->values()->all();

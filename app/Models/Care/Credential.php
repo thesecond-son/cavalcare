@@ -37,7 +37,26 @@ class Credential extends Model
         'number'      => 'encrypted',
         'valid_to'    => 'date',
         'verified_at' => 'datetime',
+        'files'       => 'array',
     ];
+
+    /** How many documents each type keeps. References: up to two letters; everything else: one. */
+    public const MAX_FILES = ['reference' => 2];
+
+    public static function maxFiles(string $type): int
+    {
+        return self::MAX_FILES[$type] ?? 1;
+    }
+
+    /** The documents on this credential, oldest first: [['path', 'name', 'uploaded_at'], ...]. */
+    public function documents(): array
+    {
+        if ($this->files) {
+            return array_values($this->files);
+        }
+
+        return $this->file_path ? [['path' => $this->file_path, 'name' => basename($this->file_path), 'uploaded_at' => null]] : [];
+    }
 
     /** Verified (or verified and expiring soon) and not past its expiry date. */
     public function countsAsVerified(): bool

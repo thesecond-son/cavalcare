@@ -40,7 +40,7 @@ class VisitService
 
         $who = $booking->patient->address_as ?: $booking->patient->display_name ?: 'your family member';
         $this->notifier->sendMany($this->familyUsers($booking), 'cavalcare', 'bookings', 'professional_matched',
-            'Caregiver confirmed', $booking->professional->name . ' will care for ' . $who . '.', ['booking_id' => $booking->id]);
+            'A caregiver has been assigned', $booking->professional->name . ' will care for ' . $who . '.', ['booking_id' => $booking->id]);
     }
 
     /** One visit per day of care (live-in = one per day). Flexible 10-visit plans are scheduled by a coordinator. */

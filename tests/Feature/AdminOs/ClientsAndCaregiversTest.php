@@ -185,7 +185,7 @@ class ClientsAndCaregiversTest extends TestCase
             'service_level' => 'caretaker', 'plan_name' => 'Day Care', 'billing_cycle' => 'per_day', 'start_date' => now()->addDays(5)->toDateString(),
             'units' => 1, 'price_per_unit_kobo' => 1500000, 'total_kobo' => 1500000, 'status' => 'matching', 'paid_at' => now(),
         ]);
-        $carer = Professional::create(['user_id' => User::factory()->create(['name' => 'Halima Sule'])->id, 'title' => 'carer', 'status' => 'active']);
+        $carer = Professional::create(['user_id' => User::factory()->create(['name' => 'Halima Sule'])->id, 'title' => 'carer', 'status' => 'active', 'specialties' => ['Elderly care'], 'care_types' => [$type->id]]);
         foreach ($carer->requiredCredentialTypes() as $t) {
             $carer->credentials()->create(['type' => $t, 'status' => 'verified']);
         }

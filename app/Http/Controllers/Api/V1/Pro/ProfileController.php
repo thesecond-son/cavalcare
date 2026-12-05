@@ -80,8 +80,9 @@ class ProfileController extends Controller
             'languages.*'          => ['string', 'max:40'],
             'skills'               => ['sometimes', 'array', 'max:30'],
             'skills.*'             => ['string', 'max:60'],
-            'specialties'          => ['sometimes', 'array', 'max:20'],
-            'specialties.*'        => ['string', 'max:60'],
+            // Care types they take: at least one of the fixed list. Matching uses these.
+            'specialties'          => ['sometimes', 'array', 'min:1', 'max:5'],
+            'specialties.*'        => ['string', 'distinct', Rule::in(array_keys(Professional::SPECIALTIES))],
             'home_area'            => ['sometimes', 'string', 'max:120'],
             'lat'                  => ['sometimes', 'nullable', 'numeric', 'between:-90,90'],
             'lng'                  => ['sometimes', 'nullable', 'numeric', 'between:-180,180'],
@@ -95,6 +96,9 @@ class ProfileController extends Controller
 
         if (($data['employment'] ?? $pro->employment) !== 'agency') {
             $data['agency_name'] = null;
+        }
+        if (isset($data['specialties'])) {
+            $data['care_types'] = Professional::careTypeIdsFor($data['specialties']);
         }
         $pro->update($data);
 
@@ -163,13 +167,21 @@ class ProfileController extends Controller
             return ApiError::make('already_verified', 'This is already verified.', 409);
         }
 
-        DB::transaction(function () use ($cred, $data, $upload, $pro) {
+        // References keep up to two letters (each sent in its own call); when two are
+        // already there, a new one replaces the older. Other types keep one document.
+        $max = \App\Models\Care\Credential::maxFiles($data['type']);
+        $files = $max > 1 && $cred->exists && ! in_array($cred->status, ['rejected', 'expired'], true) ? $cred->documents() : [];
+        $files[] = ['path' => $upload->path, 'name' => $upload->original_name, 'uploaded_at' => now()->toIso8601String()];
+        $files = array_slice($files, -$max);
+
+        DB::transaction(function () use ($cred, $data, $upload, $pro, $files) {
             $cred->fill(array_filter([
                 'number'   => $data['number'] ?? null,
                 'valid_to' => $data['valid_to'] ?? null,
             ], fn ($v) => $v !== null));
             $cred->forceFill([
-                'file_path'        => $upload->path,
+                'files'            => $files,
+                'file_path'        => $files[0]['path'],
                 'status'           => 'in_progress',
                 'rejection_reason' => null,
                 'verified_by'      => null,
