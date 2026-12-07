@@ -11,6 +11,7 @@ use App\Http\Controllers\AdminOs\ClientController;
 use App\Http\Controllers\AdminOs\DashboardController;
 use App\Http\Controllers\AdminOs\PasswordSetupController;
 use App\Http\Controllers\AdminOs\PayoutController;
+use App\Http\Controllers\AdminOs\ScheduleController;
 use App\Http\Controllers\AdminOs\SectionController;
 use App\Http\Controllers\AdminOs\TwoFactorController;
 use App\Http\Controllers\AdminOs\VisitController as OsVisitController;
@@ -102,6 +103,9 @@ Route::middleware('os.admin')->group(function () {
         Route::post('apps', [AppsController::class, 'update'])->middleware('throttle:20,1')->name('apps.update');
     });
 
+    // Schedule: a week of visits, unfilled shifts and free caregivers
+    Route::get('schedule', ScheduleController::class)->middleware('can:clients.view')->name('schedule');
+
     // Billing & payouts: caregiver payouts recorded by Finance
     Route::middleware('can:finance.view')->group(function () {
         Route::get('payouts', [PayoutController::class, 'index'])->name('payouts.index');
@@ -116,6 +120,6 @@ Route::middleware('os.admin')->group(function () {
 
     // Sections that arrive with the app backend. Shown as planned, not faked.
     Route::get('{section}', SectionController::class)
-        ->whereIn('section', ['schedule', 'analytics', 'settings'])
+        ->whereIn('section', ['analytics', 'settings'])
         ->name('section');
 });

@@ -131,6 +131,44 @@ class ClientCorrectionsTest extends TestCase
         $this->assertFalse($m->qualifies($pro->fresh('credentials'), $booking($surgery)));   // none picked: no bookings
     }
 
+    public function test_schedule_shows_the_week_unfilled_shifts_and_free_caregivers(): void
+    {
+        $this->seed(\Database\Seeders\AdminRolesSeeder::class);
+        $type = CareType::create(['name' => 'Elderly Care']);
+        $plan = CarePlan::create(['care_type_id' => $type->id, 'service_level' => 'nursing', 'name' => 'Day Care', 'price' => 25000, 'billing_cycle' => 'per_day']);
+        $family = User::factory()->create();
+        $patient = Patient::create(['full_name' => 'Folake Adeyemi', 'area' => 'Lekki', 'source' => 'app']);
+        $patient->members()->create(['user_id' => $family->id, 'role' => 'owner']);
+        CareBooking::create([
+            'patient_id' => $patient->id, 'booked_by' => $family->id, 'care_plan_id' => $plan->id, 'care_type_id' => $type->id,
+            'service_level' => 'nursing', 'plan_name' => 'Day Care', 'billing_cycle' => 'per_day', 'start_date' => now('Africa/Lagos')->addDay()->toDateString(),
+            'units' => 1, 'price_per_unit_kobo' => 2500000, 'total_kobo' => 2500000, 'status' => 'matching', 'paid_at' => now(),
+        ]);
+        [$pro] = $this->pro(['care_types' => [$type->id]]);
+        foreach ($pro->requiredCredentialTypes() as $t) {
+            $pro->credentials()->create(['type' => $t, 'status' => 'verified']);
+        }
+        $pro->availabilityRules()->create(['weekday' => now('Africa/Lagos')->dayOfWeekIso, 'start_time' => '08:00', 'end_time' => '18:00']);
+
+        $sign = function (string $role) {
+            $u = User::factory()->create(['password' => 'Correct-horse-9']);
+            $u->assignRole($role);
+            $u->forceFill(['two_factor_secret' => (new \PragmaRX\Google2FA\Google2FA())->generateSecretKey(32), 'two_factor_confirmed_at' => now()])->save();
+            $this->post('/adminos/login', ['email' => $u->email, 'password' => 'Correct-horse-9']);
+            $this->post('/adminos/two-factor', ['code' => (new \PragmaRX\Google2FA\Google2FA())->getCurrentOtp($u->two_factor_secret)]);
+        };
+
+        $sign('finance');
+        $this->get('/adminos/schedule')->assertForbidden();
+        $this->post('/adminos/logout');
+
+        $sign('coordinator');
+        $this->get('/adminos/schedule')->assertOk()
+            ->assertSee('Shifts without a caregiver')->assertSee('Folake Adeyemi')->assertSee('Free: Adaeze Okafor', false);
+        $this->get('/adminos/schedule?week=not-a-date')->assertOk();
+        $this->get('/adminos/schedule?week=' . now()->addWeeks(2)->toDateString())->assertOk()->assertDontSee('Overdue');
+    }
+
     public function test_offers_push_to_the_caregiver_and_assignment_tells_the_family(): void
     {
         $type = CareType::create(['name' => 'Elderly Care']);
