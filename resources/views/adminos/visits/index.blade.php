@@ -1,7 +1,7 @@
 @extends('adminos.layout')
 
-@section('title', 'Visits & notes')
-@section('heading', 'Visits & notes')
+@section('title', 'Visits & concerns')
+@section('heading', 'Visits & concerns')
 
 @php
   $statePill = ['scheduled' => 'neutral', 'en_route' => 'stable', 'checked_in' => 'stable', 'checked_out' => 'done', 'missed' => 'urgent', 'cancelled' => 'neutral'];

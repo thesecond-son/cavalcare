@@ -44,7 +44,7 @@
       </section>
 
       <section class="card" aria-labelledby="vt-h">
-        <div class="card-head"><h2 id="vt-h">Vital signs</h2><span class="sub">Flags use the default ranges until the clinical lead sets them</span></div>
+        <div class="card-head"><h2 id="vt-h">Vital signs</h2><span class="sub">Flagged against the normal ranges in Care settings</span></div>
         @if($v->vitals->isEmpty())
           <p class="empty">None recorded.</p>
         @else
@@ -56,7 +56,7 @@
                   <tr>
                     <td class="cell-main"><b>{{ $vitalLabel[$r->type] ?? $r->type }}</b>{{ $r->context ? ' · ' . str_replace('_', ' ', $r->context) : '' }}{{ $r->recheck_of ? ' · recheck' : '' }}</td>
                     <td class="num" data-label="Value">{{ $r->value }} {{ $r->unit }}</td>
-                    <td class="num" data-label="Time">{{ $r->recorded_at->timezone('Africa/Lagos')->format('H:i') }}@if($r->clock_drift_flag) <span class="pill attn" title="Phone clock differed from the server by over 10 minutes">clock</span>@endif</td>
+                    <td class="num" data-label="Time">{{ $r->recorded_at->timezone('Africa/Lagos')->format('H:i') }}@if($r->clock_drift_flag) <span class="pill attn" title="The caregiver's phone clock was more than 10 minutes out, so this time may be off">time may be off</span>@endif</td>
                     <td data-label="Range">@if($r->out_of_range)<span class="pill urgent">Out of range</span>@else<span class="pill stable">In range</span>@endif</td>
                   </tr>
                 @endforeach

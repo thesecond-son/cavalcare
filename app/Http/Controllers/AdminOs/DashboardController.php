@@ -69,11 +69,50 @@ class DashboardController extends Controller
             $alerts->push(['attn', 'No caregiver yet · ' . ($b->patient->display_name ?: $b->patient->full_name), 'Paid ' . $b->paid_at->diffForHumans() . ', starts ' . $b->start_date->format('j M') . '.', route('os.app-bookings.show', $b)]);
         }
         foreach (PreBooking::where('status', PreBookingStatus::PAID)->where('updated_at', '<=', now()->subDay())->latest('updated_at')->limit(5)->get() as $pb) {
-            $alerts->push(['attn', 'Intake overdue · ' . ($pb->booker_details['name'] ?? $pb->reference), 'Paid ' . $pb->updated_at->diffForHumans() . ' on the website, care details not sent.', route('os.bookings.show', $pb->reference)]);
+            $alerts->push(['attn', 'Care details missing · ' . ($pb->booker_details['name'] ?? $pb->reference), 'Paid ' . $pb->updated_at->diffForHumans() . ' on the website, care details not sent.', route('os.bookings.show', $pb->reference)]);
         }
 
-        $recent = PreBooking::with(['carePlan', 'careType'])->latest()->limit(5)->get();
+        $recent = PreBooking::with(['carePlan', 'careType'])
+            ->whereIn('status', [PreBookingStatus::PAID, PreBookingStatus::CONVERTED])->latest()->limit(5)->get();
 
-        return view('adminos.dashboard', compact('stats', 'today', 'alerts', 'recent'));
+        // "To do": the jobs waiting for this person, in plain words, each with where to do it.
+        $me = $request->user();
+        $todo = collect();
+        $urgentCount = $alerts->where(0, 'urgent')->count();
+        if ($urgentCount && $me->can('clients.view')) {
+            $todo->push(['urgent', $urgentCount, 'Urgent: safety alerts, urgent concerns or arrivals to check', 'Deal with them', route('os.visits.index')]);
+        }
+        $concernsOpen = $alerts->filter(fn ($a) => $a[0] === 'attn' && str_contains($a[1], 'Attention'))->count();
+        if ($concernsOpen && $me->can('concerns.manage')) {
+            $todo->push(['attn', $concernsOpen, 'Concerns raised during visits to acknowledge', 'Open visits', route('os.visits.index')]);
+        }
+        if ($stats['matching'] && $me->can('schedule.manage')) {
+            $todo->push(['attn', $stats['matching'], 'Paid app bookings that still need a caregiver', 'Find caregivers', route('os.app-bookings.index', ['status' => 'matching'])]);
+        }
+        if ($stats['credentials'] && $me->can('caregivers.verify')) {
+            $todo->push(['attn', $stats['credentials'], 'Caregiver documents waiting for you to check', 'Check documents', route('os.caregivers.index', ['status' => 'verifying'])]);
+        }
+        if ($me->can('messages.manage')) {
+            $waiting = \App\Models\Messaging\Thread::orderByDesc('last_message_at')->limit(200)->get(['id'])
+                ->filter(function ($t) {
+                    $last = \App\Models\Messaging\Message::where('thread_id', $t->id)->latest('sent_at')->first(['sender_kind']);
+                    return $last && in_array($last->sender_kind, ['family', 'professional'], true);
+                })->count();
+            if ($waiting) {
+                $todo->push(['attn', $waiting, 'Messages waiting for a reply', 'Reply', route('os.messages.index')]);
+            }
+        }
+        if ($stats['awaiting_intake'] && $me->can('bookings.view')) {
+            $todo->push(['neutral', $stats['awaiting_intake'], 'Website bookings paid but still missing care details', 'See them', route('os.bookings.index', ['status' => 'paid'])]);
+        }
+        if ($me->can('finance.manage')) {
+            $owed = Visit::where('pay_state', 'ready')->whereHas('professional', fn ($q) => $q->where('employment', '!=', 'agency'))
+                ->distinct('professional_id')->count('professional_id');
+            if ($owed) {
+                $todo->push(['neutral', $owed, 'Caregivers waiting to be paid', 'Record payouts', route('os.payouts.index')]);
+            }
+        }
+
+        return view('adminos.dashboard', compact('stats', 'today', 'alerts', 'recent', 'todo'));
     }
 }

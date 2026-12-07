@@ -1,9 +1,9 @@
 @php
   $value = $status instanceof \BackedEnum ? $status->value : (string) $status;
   [$class, $label] = match ($value) {
-      'paid'            => ['attn', 'Paid · awaiting intake'],
-      'converted'       => ['stable', 'Intake received'],
-      'pending_payment', 'pending' => ['neutral', 'Checkout not finished'],
+      'paid'            => ['attn', 'Paid · waiting for care details'],
+      'converted'       => ['stable', 'Care details received'],
+      'pending_payment', 'pending' => ['neutral', 'Never paid'],
       'failed'          => ['urgent', 'Payment failed'],
       default           => ['neutral', ucfirst(str_replace('_', ' ', $value))],
   };

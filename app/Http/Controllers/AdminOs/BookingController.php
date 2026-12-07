@@ -20,6 +20,8 @@ class BookingController extends Controller
         $search = trim((string) $request->query('q', ''));
 
         $bookings = PreBooking::with(['carePlan', 'careType', 'booking'])
+            // Opens on paid bookings: unfinished checkouts only clutter the list.
+            ->when(! $status && $search === '', fn ($q) => $q->whereIn('status', [PreBookingStatus::PAID, PreBookingStatus::CONVERTED]))
             ->when(
                 $status && PreBookingStatus::tryFrom($status),
                 fn ($q) => $status === PreBookingStatus::PENDING_PAYMENT->value

@@ -18,31 +18,33 @@
   $me = auth()->user();
   $initials = collect(explode(' ', trim($me->name)))->filter()->map(fn ($p) => mb_substr($p, 0, 1))->take(2)->join('');
   $roleLabel = collect(\App\Support\AdminOs\OsRoles::LABELS)->only($me->getRoleNames()->all())->first() ?? 'Staff';
-  $nav = [
-    ['os.dashboard', null, 'Dashboard', 'grid', null],
-    ['os.bookings.index', null, 'Bookings', 'card', $navAwaiting ?? null],
-    ['os.app-bookings.index', null, 'App bookings', 'calendar', $navMatching ?? null],
-    ['os.schedule', null, 'Schedule', 'calendar', null],
-    ['os.clients.index', null, 'Clients', 'users', null],
-    ['os.caregivers.index', null, 'Caregivers', 'steth', $navCredentials ?? null],
-    ['os.visits.index', null, 'Visits & notes', 'clip', $navConcerns ?? null],
-    ['os.payouts.index', null, 'Billing & payouts', 'cash', null],
-    ['os.messages.index', null, 'Family messages', 'chat', null],
-    ['os.section', 'analytics', 'Analytics', 'chart', null],
+  // The menu, in groups. Each item: [route, label, icon, badge count, can-see, short hint].
+  $navGroups = [
+    null => [
+      ['os.dashboard', 'Home', 'grid', null, true, 'What needs doing today'],
+    ],
+    'Daily work' => [
+      ['os.schedule', 'Schedule', 'calendar', null, $me->can('clients.view'), 'This week\'s visits and who is free'],
+      ['os.visits.index', 'Visits & concerns', 'clip', $navConcerns ?? null, $me->can('clients.view'), 'Check-ins, reports and concerns'],
+      ['os.messages.index', 'Messages', 'chat', null, $me->can('messages.manage'), 'Reply to families'],
+    ],
+    'Bookings' => [
+      ['os.app-bookings.index', 'App bookings', 'calendar', $navMatching ?? null, $me->can('bookings.view'), 'Find caregivers for app bookings'],
+      ['os.bookings.index', 'Website bookings', 'card', $navAwaiting ?? null, $me->can('bookings.view'), 'Bookings paid on usecavalcare.com'],
+    ],
+    'People' => [
+      ['os.clients.index', 'Clients', 'users', null, $me->can('clients.view'), 'Families and the people they care for'],
+      ['os.caregivers.index', 'Caregivers', 'steth', $navCredentials ?? null, $me->can('caregivers.view'), 'Check documents and manage caregivers'],
+    ],
+    'Money' => [
+      ['os.payouts.index', 'Caregiver payouts', 'cash', null, $me->can('finance.view'), 'Record what caregivers are paid'],
+    ],
+    'Setup' => [
+      ['os.care-settings', 'Care settings', 'heart', null, $me->can('finance.manage') || $me->can('clinical.manage'), 'Pay share and vital-sign ranges'],
+      ['os.apps', 'Apps manager', 'phone', null, $me->can('settings.manage'), 'Switch app features on and off'],
+    ],
   ];
-  if (! $me->can('clients.view')) {
-    $nav = array_values(array_filter($nav, fn ($n) => $n[0] !== 'os.schedule'));
-  }
-  if (! $me->can('finance.view')) {
-    $nav = array_values(array_filter($nav, fn ($n) => $n[0] !== 'os.payouts.index'));
-  }
-  if ($me->can('finance.manage') || $me->can('clinical.manage')) {
-    $nav[] = ['os.care-settings', null, 'Care settings', 'heart', null];
-  }
-  if ($me->can('settings.manage')) {
-    $nav[] = ['os.apps', null, 'Apps manager', 'phone', null];
-  }
-  $nav[] = ['os.section', 'settings', 'Settings', 'gear', null];
+  $navGroups = collect($navGroups)->map(fn ($items) => array_values(array_filter($items, fn ($i) => $i[4])))->filter(fn ($items) => count($items));
   $appsState = \App\Support\AppSettings::all();
   $icons = [
     'grid' => '<rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/>',
@@ -58,7 +60,6 @@
     'phone' => '<rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M11 18h2"/>',
     'gear' => '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
   ];
-  $live = ['os.dashboard', 'os.bookings.index', 'os.app-bookings.index', 'os.clients.index', 'os.caregivers.index', 'os.visits.index', 'os.messages.index', 'os.apps', 'os.care-settings', 'os.payouts.index', 'os.schedule'];
 @endphp
 
 {{-- Phone and tablet: app bar with a menu button. Hidden on wide screens. --}}
@@ -92,23 +93,19 @@
       <div><b>CavalCare</b><small>Lagos operations</small></div>
     </div>
 
-    <nav class="os-nav">
-      @foreach($nav as [$route, $param, $label, $icon, $count])
-        @php
-          $href = $param ? route($route, $param) : route($route);
-          $active = $param
-            ? request()->routeIs($route) && request()->route('section') === $param
-            : request()->routeIs($route) || request()->routeIs(str_replace('.index', '.*', $route));
-        @endphp
-        <a href="{{ $href }}" class="{{ $active ? 'active' : '' }}" @if($active) aria-current="page" @endif>
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{!! $icons[$icon] !!}</svg>
-          <span class="os-nav-label">{{ $label }}</span>
-          @if($count)
-            <span class="count">{{ $count }}</span>
-          @elseif(! in_array($route, $live, true))
-            <span class="soon">Soon</span>
-          @endif
-        </a>
+    <nav class="os-nav" aria-label="Main menu">
+      @foreach($navGroups as $group => $items)
+        @if($group)<div class="os-nav-group">{{ $group }}</div>@endif
+        @foreach($items as [$route, $label, $icon, $count, $_, $hint])
+          @php
+            $active = request()->routeIs($route) || request()->routeIs(str_replace('.index', '.*', $route));
+          @endphp
+          <a href="{{ route($route) }}" class="{{ $active ? 'active' : '' }}" title="{{ $hint }}" @if($active) aria-current="page" @endif>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{!! $icons[$icon] !!}</svg>
+            <span class="os-nav-label">{{ $label }}<small>{{ $hint }}</small></span>
+            @if($count)<span class="count" aria-label="{{ $count }} need attention">{{ $count }}</span>@endif
+          </a>
+        @endforeach
       @endforeach
     </nav>
 
@@ -132,7 +129,7 @@
       </div>
       <form class="os-search" action="{{ route('os.bookings.index') }}" method="GET" role="search">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-        <input type="search" name="q" value="{{ request('q') }}" placeholder="Search bookings: name, email or reference" aria-label="Search bookings" enterkeyhint="search">
+        <input type="search" name="q" value="{{ request('q') }}" placeholder="Search website bookings" aria-label="Search website bookings" enterkeyhint="search">
       </form>
     </header>
 
@@ -151,6 +148,18 @@
           <div class="alert-title">{{ implode(' ', $appWarnings) }}</div>
           @can('settings.manage')<p><a href="{{ route('os.apps') }}">Open the Apps manager →</a></p>@endcan
         </div>
+      @endif
+      {{-- What this page is for and how to get things done. Can be folded away; remembered per page. --}}
+      @php $guide = \App\Support\AdminOs\PageGuides::for(request()->route()?->getName(), $me); @endphp
+      @if($guide)
+        <details class="page-guide" data-guide="{{ request()->route()->getName() }}" open>
+          <summary><span class="page-guide-q" aria-hidden="true">?</span> <b>{{ $guide[0] }}</b> <span class="page-guide-toggle">How it works</span></summary>
+          @if(count($guide[1]) > 1)
+            <ol>@foreach($guide[1] as $step)<li>{{ $step }}</li>@endforeach</ol>
+          @else
+            <p>{{ $guide[1][0] }}</p>
+          @endif
+        </details>
       @endif
       @if(session('os_flash'))
         @php [$flashKind, $flashText] = session('os_flash'); @endphp
@@ -194,6 +203,17 @@
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && body.classList.contains('menu-open')) setOpen(false); });
     (mq.addEventListener ? mq.addEventListener('change', sync) : mq.addListener(sync));
     sync();
+  })();
+
+  // Page guides: open the first time, then remember if someone folds one away.
+  (function () {
+    document.querySelectorAll('details.page-guide').forEach(function (d) {
+      var key = 'os-guide-closed:' + d.dataset.guide;
+      try { if (localStorage.getItem(key) === '1') d.open = false; } catch (e) {}
+      d.addEventListener('toggle', function () {
+        try { d.open ? localStorage.removeItem(key) : localStorage.setItem(key, '1'); } catch (e) {}
+      });
+    });
   })();
 </script>
 </body>

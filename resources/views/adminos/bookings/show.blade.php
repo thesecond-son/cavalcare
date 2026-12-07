@@ -39,9 +39,9 @@
       </section>
 
       <section class="card card-pad" aria-labelledby="pt-h">
-        <h2 id="pt-h" style="font-family:var(--sans);font-weight:800;font-size:19px;margin-bottom:16px">Care details from the intake form</h2>
+        <h2 id="pt-h" style="font-family:var(--sans);font-weight:800;font-size:19px;margin-bottom:16px">Care details from the family</h2>
         @if(! $booking)
-          <p class="muted" style="margin:0">The family has not submitted the intake form yet.</p>
+          <p class="muted" style="margin:0">The family has not sent the care details form yet. The link to it is in their payment confirmation email.</p>
         @else
           <dl class="dl">
             @foreach($patient as $key => $value)

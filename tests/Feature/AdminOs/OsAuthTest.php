@@ -89,7 +89,7 @@ class OsAuthTest extends TestCase
         $code = $this->totp($user->two_factor_secret);
         $this->post('/adminos/two-factor', ['code' => $code])->assertRedirect(route('os.dashboard'));
         $this->assertAuthenticatedAs($user);
-        $this->get('/adminos')->assertOk()->assertSee('Latest website bookings');
+        $this->get('/adminos')->assertOk()->assertSee('Latest paid website bookings');
 
         // Same code again in a new sign-in is refused.
         $this->post('/adminos/logout');

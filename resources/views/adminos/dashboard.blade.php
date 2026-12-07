@@ -12,6 +12,19 @@
 @section('heading', "{$greeting}, {$firstName}")
 
 @section('content')
+  <section class="card card-pad todo" aria-labelledby="todo-h">
+    <h2 id="todo-h" class="card-title">To do</h2>
+    @forelse($todo as [$kind, $n, $what, $action, $url])
+      <a class="todo-row {{ $kind }}" href="{{ $url }}">
+        <span class="todo-n">{{ $n }}</span>
+        <span class="todo-what">{{ $what }}</span>
+        <span class="btn {{ $kind === 'urgent' ? 'danger' : 'primary' }}">{{ $action }} →</span>
+      </a>
+    @empty
+      <p class="todo-done">All done. Nothing is waiting for you right now.</p>
+    @endforelse
+  </section>
+
   <div class="kpis">
     <a class="card kpi kpi-link" href="{{ route('os.visits.index') }}">
       <div class="kpi-label">Today's visits</div>
@@ -97,7 +110,7 @@
       </section>
 
       <section class="card" aria-labelledby="recent-h">
-        <div class="card-head"><h2 id="recent-h">Latest website bookings</h2><a href="{{ route('os.bookings.index') }}">All →</a></div>
+        <div class="card-head"><h2 id="recent-h">Latest paid website bookings</h2><a href="{{ route('os.bookings.index') }}">All →</a></div>
         @forelse($recent as $pb)
           <a class="mini-row" href="{{ route('os.bookings.show', $pb->reference) }}">
             <span><b>{{ $pb->booker_details['name'] ?? 'Unknown' }}</b><span class="sub"> · {{ $pb->carePlan?->display_name ?? 'Plan removed' }}</span></span>

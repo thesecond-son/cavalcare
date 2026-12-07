@@ -1,7 +1,7 @@
 @extends('adminos.layout')
 
-@section('title', 'Family messages')
-@section('heading', 'Family messages')
+@section('title', 'Messages')
+@section('heading', 'Messages')
 
 @php $labels = ['care_team' => 'Care team', 'coordinator' => 'To CavalCare', 'support' => 'Support']; @endphp
 
@@ -25,7 +25,7 @@
             @foreach($threads as $t)
               @php $m = $last[$t->id] ?? null; $waiting = $m && in_array($m->sender_kind, ['family', 'professional'], true); @endphp
               <tr class="row-link" data-href="{{ route('os.messages.show', $t) }}">
-                <td class="cell-main"><a href="{{ route('os.messages.show', $t) }}"><b>{{ $t->title }}</b></a><div class="sub">{{ $labels[$t->kind] ?? $t->kind }} · {{ $t->participants->count() }} people</div></td>
+                <td class="cell-main"><a href="{{ route('os.messages.show', $t) }}"><b>{{ $t->title }}</b></a><div class="sub">{{ $labels[$t->kind] ?? $t->kind }} · {{ $t->participants->count() }} {{ \Illuminate\Support\Str::plural('person', $t->participants->count()) }}</div></td>
                 <td data-label="Last message">{{ \Illuminate\Support\Str::limit($m?->text ?? '–', 70) }}</td>
                 <td class="num" data-label="When">{{ $t->last_message_at?->timezone('Africa/Lagos')->format('j M H:i') ?? '–' }}</td>
                 <td data-label="">@if($waiting)<span class="pill attn">Awaiting reply</span>@endif</td>

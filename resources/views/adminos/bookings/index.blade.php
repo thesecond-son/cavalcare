@@ -1,15 +1,15 @@
 @extends('adminos.layout')
 
-@section('title', 'Bookings')
-@section('heading', 'Bookings')
+@section('title', 'Website bookings')
+@section('heading', 'Website bookings')
 
 @php
   $tabs = [
-    null              => ['All', $counts->sum()],
-    'paid'            => ['Awaiting intake', $counts['paid'] ?? 0],
-    'converted'       => ['Intake received', $counts['converted'] ?? 0],
-    'pending_payment' => ['Checkout not finished', ($counts['pending_payment'] ?? 0) + ($counts['pending'] ?? 0)],
-    'failed'          => ['Failed', $counts['failed'] ?? 0],
+    null              => ['Paid', ($counts['paid'] ?? 0) + ($counts['converted'] ?? 0)],
+    'paid'            => ['Waiting for care details', $counts['paid'] ?? 0],
+    'converted'       => ['Care details received', $counts['converted'] ?? 0],
+    'pending_payment' => ['Never paid', ($counts['pending_payment'] ?? 0) + ($counts['pending'] ?? 0)],
+    'failed'          => ['Payment failed', $counts['failed'] ?? 0],
   ];
 @endphp
 
@@ -28,7 +28,7 @@
     </div>
 
     @if($bookings->isEmpty())
-      <p class="empty">No bookings match.</p>
+      <p class="empty">{{ $search !== '' ? 'No bookings match your search.' : 'No bookings here.' }}</p>
     @else
       <div class="table-wrap">
         <table class="os-table cards">

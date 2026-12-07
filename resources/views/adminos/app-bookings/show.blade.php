@@ -25,7 +25,7 @@
         <dl class="dl">
           <dt>Plan</dt><dd>{{ $b->service_level === 'nursing' ? 'Licensed Nurse' : 'Caretaker' }} – {{ $b->plan_name }} <span class="sub">({{ $b->careType?->name }})</span></dd>
           <dt>Dates</dt><dd>{{ $b->start_date->format('j M Y') }}{{ $b->end_date && ! $b->end_date->equalTo($b->start_date) ? ' to ' . $b->end_date->format('j M Y') : '' }}{{ $b->start_hour !== null ? ' · from ' . str_pad($b->start_hour, 2, '0', STR_PAD_LEFT) . ':00' : '' }}</dd>
-          <dt>Caregiver</dt><dd>{{ $b->caregiver_choice === 'chosen' ? 'Family chose ' . ($b->requestedProfessional?->name ?? 'a caregiver') : 'Match me' }}@if(! empty($b->preferences)) <span class="sub">· prefers {{ collect($b->preferences)->join(', ') }}</span>@endif</dd>
+          <dt>Caregiver</dt><dd>{{ $b->caregiver_choice === 'chosen' ? 'Family chose ' . ($b->requestedProfessional?->name ?? 'a caregiver') : 'CavalCare chooses (family let us match)' }}@if(! empty($b->preferences)) <span class="sub">· prefers {{ collect($b->preferences)->join(', ') }}</span>@endif</dd>
           <dt>Total</dt><dd class="num">{{ BookingPricing::naira($b->total_kobo) }} <span class="sub">({{ BookingPricing::naira($b->price_per_unit_kobo) }} × {{ $b->units }}@if($b->add_ons_total_kobo) + add-ons {{ BookingPricing::naira($b->add_ons_total_kobo) }}@endif)</span></dd>
           <dt>Payment</dt><dd>{{ $pay ? ucfirst($pay->status) . ' · ' . $pay->reference . ($pay->paid_at ? ' · ' . $pay->paid_at->timezone('Africa/Lagos')->format('j M Y, H:i') : '') : 'None' }}</dd>
           @if($b->notes)<dt>Notes</dt><dd>{{ $b->notes }}</dd>@endif
