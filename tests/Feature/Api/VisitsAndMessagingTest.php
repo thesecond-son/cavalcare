@@ -284,7 +284,7 @@ class VisitsAndMessagingTest extends TestCase
         $sent = [];
         $this->app->instance(\App\Services\Notify\PushSender::class, new class($sent) extends \App\Services\Notify\PushSender {
             public function __construct(public array &$log) {}
-            public function send($device, string $title, string $body, array $data = [], bool $urgent = false): void { $this->log[] = $title; }
+            public function send(\App\Models\Device $device, string $title, string $body, array $data = [], bool $urgent = false, bool $dryRun = false): array { $this->log[] = $title; return ['ok' => true, 'status' => 200, 'error' => null]; }
         });
         $notifier = $this->app->make(\App\Services\Notify\Notifier::class);
         $notifier->send($this->owner, 'cavalcare', 'visits', 'x', 'Muted one', 'b');

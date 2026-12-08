@@ -45,3 +45,18 @@ Artisan::command('credentials:expire', function () {
 })->purpose('Mark caregiver checks as expiring or expired');
 
 \Illuminate\Support\Facades\Schedule::command('credentials:expire')->dailyAt('07:00')->timezone('Africa/Lagos');
+
+// Push check: sends a test notification to every phone registered for one user and prints Firebase's answer.
+// php artisan push:test 12            (real push: the phone shows "CavalCare test")
+// php artisan push:test 12 --dry      (Firebase checks it but nothing is shown)
+Artisan::command('push:test {user : User id} {--dry : Validate only, show nothing on the phone}', function (\App\Services\Notify\PushSender $push) {
+    $devices = \App\Models\Device::where('user_id', $this->argument('user'))->get();
+    if ($devices->isEmpty()) {
+        $this->warn('No phone is registered for that user. The app must sign in and call POST /api/v1/devices first.');
+        return 1;
+    }
+    foreach ($devices as $d) {
+        $r = $push->send($d, 'CavalCare test', 'If you can read this, notifications work.', ['event' => 'test'], false, (bool) $this->option('dry'));
+        $this->line(sprintf('%s %s (v%s): %s %s', $d->app, $d->platform, $d->app_version ?: '?', $r['ok'] ? 'OK' : 'FAILED', $r['ok'] ? '' : '(' . $r['status'] . ') ' . $r['error']));
+    }
+})->purpose('Send a test push to one user\'s phones and show what Firebase says');
