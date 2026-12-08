@@ -10,6 +10,7 @@
         "bacon/bacon-qr-code": "^3.0",
         "dedoc/scramble": "^0.13.55",
         "filament/filament": "~4.0",
+        "firebase/php-jwt": "^7.0",
         "laravel/framework": "^12.0",
         "laravel/reverb": "^1.14",
         "laravel/sanctum": "^4.0",

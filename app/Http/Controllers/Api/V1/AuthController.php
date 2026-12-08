@@ -203,6 +203,68 @@ class AuthController extends Controller
         return ['sms', $phone];
     }
 
+    /**
+     * POST /auth/google or /auth/apple { id_token, name?, device_name? }
+     *
+     * The app signs the person in with Google or Apple, then sends the ID token
+     * here. We check it with Google's or Apple's keys, then find the account:
+     * first by the provider's own id, then by the verified email (so someone who
+     * signed up with an email code gets the same account), else a new one.
+     * Apple sends the person's name to the app only the first time: pass it as "name".
+     */
+    public function social(Request $request, \App\Services\Auth\SocialTokenVerifier $verifier, string $provider): JsonResponse
+    {
+        $data = $request->validate([
+            'id_token'    => ['required', 'string', 'max:8192'],
+            'name'        => ['nullable', 'string', 'max:255'],
+            'device_name' => ['nullable', 'string', 'max:100'],
+        ]);
+
+        try {
+            $id = $verifier->verify($provider, $data['id_token']);
+        } catch (\Throwable $e) {
+            report($e);
+            return ApiError::make('social_token_invalid', 'We couldn\'t confirm your ' . ucfirst($provider) . ' sign-in. Please try again, or use your email.', 401);
+        }
+
+        $column = $provider . '_id';
+        $email = $id['email_verified'] ? $id['email'] : null;
+
+        return DB::transaction(function () use ($request, $id, $column, $email, $data, $provider) {
+            $user = User::where($column, $id['sub'])->lockForUpdate()->first()
+                ?? ($email ? User::whereRaw('LOWER(email) = ?', [$email])->lockForUpdate()->first() : null);
+            $isNew = false;
+
+            if ($user && $user->{$column} && $user->{$column} !== $id['sub']) {
+                // That email is already tied to a different Google/Apple account.
+                return ApiError::make('social_account_mismatch', 'This email is linked to a different ' . ucfirst($provider) . ' account. Sign in with your email code instead.', 409);
+            }
+
+            if (! $user) {
+                if (! $email) {
+                    return ApiError::make('email_required', 'We need a verified email from ' . ucfirst($provider) . ' to create your account. Please sign up with your email instead.', 422);
+                }
+                if (! AppSettings::get(self::app($request) . '.signups')) {
+                    return ApiError::make('signups_closed', 'New sign-ups are paused for now. Please call CavalCare on ' . AppSettings::get('support_phone') . '.', 403);
+                }
+                $user = new User(['email' => $email, 'name' => trim((string) ($data['name'] ?? $id['name'] ?? ''))]);
+                $user->forceFill(['type' => self::app($request) === 'cavalpro' ? User::TYPE_PROFESSIONAL : User::TYPE_FAMILY]);
+                $isNew = true;
+            }
+
+            $user->forceFill([$column => $id['sub']]);
+            if ($email && ! $user->email_verified_at && mb_strtolower((string) $user->email) === $email) {
+                $user->forceFill(['email_verified_at' => now()]);
+            }
+            if (blank($user->name) && filled($data['name'] ?? $id['name'] ?? null)) {
+                $user->name = trim((string) ($data['name'] ?? $id['name']));
+            }
+            $user->save();
+
+            return $this->issueToken($user, $request, $isNew || blank($user->name), null);
+        });
+    }
+
     private function issueToken(User $user, Request $request, bool $isNew, ?PreBooking $booking): JsonResponse
     {
         $device = Str::limit((string) ($request->input('device_name') ?: 'Cavalcare app'), 100, '');
