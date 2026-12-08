@@ -37,6 +37,8 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
     // ── Sign-in (no token) ────────────────────────────────────────────
     Route::post('auth/otp', [AuthController::class, 'sendOtp'])->middleware(['throttle:otp-send', 'app.gate'])->name('auth.otp');
     Route::post('auth/verify', [AuthController::class, 'verifyOtp'])->middleware(['throttle:otp-verify', 'app.gate'])->name('auth.verify');
+    Route::post('auth/{provider}', [AuthController::class, 'social'])->whereIn('provider', ['google', 'apple'])
+        ->middleware(['throttle:20,1', 'app.gate'])->name('auth.social');
     Route::post('auth/website-code', [AuthController::class, 'redeemWebsiteCode'])->middleware(['throttle:website-code', 'app.gate'])->name('auth.website-code');
 
     // ── Paystack calls this (signature-checked, no token) ─────────────
